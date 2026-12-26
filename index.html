@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- <title>حاسبة علاقات شجرة العائلة - تخطيط مرتب بدون تداخل</title> -->
+  <style>
+    :root {
+      --bg: #070c16;
+      --bg-grad: radial-gradient(circle at 18% 12%, #132342 0%, #09101d 48%, #060912 100%);
+      --surface: rgba(15, 23, 42, 0.9);
+      --surface-solid: #0f172a;
+      --panel: #172238;
+      --card: linear-gradient(180deg, #1d2940 0%, #151f32 100%);
+      --card-hover: linear-gradient(180deg, #253654 0%, #1b2840 100%);
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --p1: #38bdf8;
+      --p2: #22c55e;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+      --glass-border: rgba(148, 163, 184, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-grad);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      padding: 10px 14px;
+      gap: 8px;
+      background: var(--bg-grad);
+    }
+
+    .topbar {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 9px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 20;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--p1), var(--p2));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      flex-shrink: 0;
+    }
+
+    .topbar h1 {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--p1);
+      background: #20304f;
+      transform: translateY(-1px);
+    }
+
+    .btn.active {
+      background: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+    }
+
+    .btn.fullscreen-btn {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.6);
+      color: #7dd3fc;
+      direction: ltr;
+    }
+
+    .btn.fullscreen-btn:hover {
+      background: var(--p1);
+      color: #070c16;
+    }
+
+    .btn.reset {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    .relation-box {
+      background: linear-gradient(135deg, rgba(17, 29, 54, 0.95), rgba(23, 38, 68, 0.95));
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 16px;
+      padding: 8px 16px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+      z-index: 20;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .pair-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 800;
+      border: 1.5px solid var(--border);
+      background: var(--surface-solid);
+      min-width: 118px;
+      text-align: center;
+    }
+
+    .pill.first {
+      border-color: var(--p1);
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .pill.second {
+      border-color: var(--p2);
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.14);
+    }
+
+    .rel-output {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .rel-en {
+      direction: ltr;
+      text-align: left;
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .rel-ar {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+
+    .rel-badge {
+      direction: ltr;
+      padding: 6px 14px;
+      border-radius: 11px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .viewport {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      direction: ltr;
+      box-shadow: inset 0 0 40px rgba(2, 6, 23, 0.65);
+    }
+
+    .tree-stage {
+      position: relative;
+      width: 2820px;
+      height: 1060px;
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+
+    svg.tree-lines {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .gen-tag {
+      position: absolute;
+      left: 16px;
+      z-index: 2;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 5px 12px;
+      border-radius: 9px;
+      direction: rtl;
+      pointer-events: none;
+    }
+
+    .edge-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #09101d;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .edge-label.m {
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.55);
+    }
+
+    .edge-label.d {
+      color: #f87171;
+      border: 1px solid rgba(248, 113, 113, 0.55);
+    }
+
+    .edge-label.inlaw {
+      color: #c084fc;
+      border: 1px solid rgba(192, 132, 252, 0.55);
+    }
+
+    .node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+      background: var(--card);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 15px;
+      padding: 8px 10px 7px;
+      width: 120px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.48);
+      transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .node:hover {
+      background: var(--card-hover);
+      border-color: #7dd3fc;
+      transform: translate(-50%, -52%);
+    }
+
+    .n-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(148, 163, 184, 0.55);
+      background: #0f172a;
+      margin-bottom: 2px;
+      pointer-events: none;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .n-avatar[src=""], .n-avatar:not([src]) {
+      display: none;
+    }
+
+    .hide-avatars .node .n-avatar {
+      display: none;
+    }
+
+    .node .n-name {
+      display: block;
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: #ffffff;
+      pointer-events: none;
+      line-height: 1.15;
+    }
+
+    .node .n-role {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #93c5fd;
+      pointer-events: none;
+      line-height: 1.15;
+    }
+
+    .hide-roles .node .n-role {
+      display: none;
+    }
+
+    .node.pick-one {
+      background: linear-gradient(180deg, #0c4a6e 0%, #082f49 100%);
+      border-color: var(--p1);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.45), 0 12px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .node.pick-one .n-avatar {
+      border-color: var(--p1);
+    }
+
+    .node.pick-one .n-name {
+      color: #7dd3fc;
+    }
+
+    .node.pick-two {
+      background: linear-gradient(180deg, #14532d 0%, #052e16 100%);
+      border-color: var(--p2);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.45), 0 12px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .node.pick-two .n-avatar {
+      border-color: var(--p2);
+    }
+
+    .node.pick-two .n-name {
+      color: #86efac;
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <div class="topbar">
+      <div class="brand-wrap">
+        <span class="brand-dot"></span>
+        <!-- <h1>حاسبة علاقات شجرة العائلة — تخطيط منظم بدون تداخل (يعمل بدون إنترنت)</h1> -->
+      </div>
+      <div class="controls">
+        <button type="button" class="btn" id="zoomOutBtn" title="تصغير (Zoom Out)">-</button>
+        <button type="button" class="btn" id="zoomResetBtn" title="ملاءمة للشاشة / 100%">100%</button>
+        <button type="button" class="btn" id="zoomInBtn" title="تكبير (Zoom In)">+</button>
+        <button type="button" class="btn" id="toggleAvatarsBtn">إخفاء الصور</button>
+        <button type="button" class="btn" id="toggleRolesBtn">إخفاء المسميات (اختبار)</button>
+        <button type="button" class="btn fullscreen-btn" id="fullScreenBtn">Full Screen</button>
+        <button type="button" class="btn reset" id="resetBtn">إعادة التعيين</button>
+      </div>
+    </div>
+
+    <div class="relation-box">
+      <div class="pair-pills">
+        <span class="pill first" id="pillOne">1: اختر الأول</span>
+        <span style="color: var(--muted); font-weight: 800;">←</span>
+        <span class="pill second" id="pillTwo">2: اختر الثاني</span>
+      </div>
+
+      <div class="rel-output">
+        <div class="rel-en" id="relEn">Select two people from the family tree</div>
+        <div class="rel-ar" id="relAr">انقر على الشخص الأول ثم الشخص الثاني لتحديد صلة القرابة بينهما</div>
+      </div>
+
+      <div class="rel-badge" id="relBadge">2-Person Mode</div>
+    </div>
+
+    <div class="viewport" id="viewport">
+      <div class="tree-stage" id="treeStage">
+        <!-- <span class="gen-tag" style="top: 18px;">الجيل 1: الأجداد وأصول الزوجات والأزواج</span>
+        <span class="gen-tag" style="top: 235px;">الجيل 2: الوالدان والأعمام والزيجات</span>
+        <span class="gen-tag" style="top: 505px;">الجيل 3: الأشقاء والأزواج</span>
+        <span class="gen-tag" style="top: 825px;">الجيل 4: الأبناء وأبناء الأشقاء</span> -->
+
+        <!-- مسارات متباعدة بوضوح حتى لا تتداخل البطاقات أو الخطوط -->
+        <svg class="tree-lines" viewBox="0 0 2820 1060" fill="none">
+          <!-- الجيل 1: Arthur (220) + Rose (410) -> Clara (120), Mark (315), David (910) -->
+          <line x1="220" y1="85" x2="410" y2="85" stroke="#22c55e" stroke-width="3.5" />
+          <line x1="315" y1="85" x2="315" y2="180" stroke="#64748b" stroke-width="2.5" />
+          <line x1="120" y1="180" x2="910" y2="180" stroke="#64748b" stroke-width="2.5" />
+          <line x1="120" y1="180" x2="120" y2="290" stroke="#64748b" stroke-width="2.5" />
+          <line x1="315" y1="180" x2="315" y2="290" stroke="#64748b" stroke-width="2.5" />
+          <line x1="910" y1="180" x2="910" y2="290" stroke="#64748b" stroke-width="2.5" />
+
+          <!-- والدا Hana: Thomas (610) + Olivia (780) -> Hana (700) -->
+          <line x1="610" y1="85" x2="780" y2="85" stroke="#38bdf8" stroke-width="3.5" />
+          <line x1="695" y1="85" x2="695" y2="145" stroke="#38bdf8" stroke-width="2.8" />
+          <polyline points="695,145 700,145 700,290" stroke="#38bdf8" stroke-width="2.8" />
+
+          <!-- والدا Dina: George (1700) + Mary (1870) -> Dina (1785) -->
+          <line x1="1700" y1="85" x2="1870" y2="85" stroke="#a855f7" stroke-width="3.5" />
+          <line x1="1785" y1="85" x2="1785" y2="290" stroke="#a855f7" stroke-width="2.8" />
+
+          <!-- والدا Chloe: Henry (2050) + Grace (2220) -> Chloe (960, y=705) عبر مسار سفلي نظيف -->
+          <line x1="2050" y1="85" x2="2220" y2="85" stroke="#c084fc" stroke-width="3.5" />
+          <polyline points="2135,85 2135,410 1730,410 1730,765 960,765 960,705" stroke="#c084fc" stroke-width="2.4" stroke-dasharray="6,4" />
+
+          <!-- والدا Nora: Robert (2400) + Susan (2570) -> Nora (1120, y=705) عبر مسار منفصل -->
+          <line x1="2400" y1="85" x2="2570" y2="85" stroke="#22c55e" stroke-width="3.5" />
+          <polyline points="2485,85 2485,425 1750,425 1750,780 1120,780 1120,705" stroke="#22c55e" stroke-width="2.4" stroke-dasharray="6,4" />
+
+          <!-- والدا Omar: Tariq (2390, y=475) + Layla (2570, y=475) -> Omar (1280, y=705) -->
+          <line x1="2390" y1="475" x2="2570" y2="475" stroke="#f59e0b" stroke-width="3.5" />
+          <polyline points="2480,475 2480,795 1280,795 1280,705" stroke="#f59e0b" stroke-width="2.4" stroke-dasharray="6,4" />
+
+          <!-- الجيل 2: Mark (315) & Dina (1785) -> Sam (390, y=565) -->
+          <polyline points="315,290 315,375 1785,375 1785,290" stroke="#22c55e" stroke-width="2.8" />
+          <polyline points="390,375 390,565" stroke="#64748b" stroke-width="2.5" />
+
+          <!-- Hana (700) + David (910) -> Maya (580, y=565), Leo (740, y=565) -->
+          <line x1="805" y1="290" x2="805" y2="455" stroke="#22d3ee" stroke-width="2.8" />
+          <line x1="580" y1="455" x2="805" y2="455" stroke="#22d3ee" stroke-width="2.8" />
+          <line x1="580" y1="455" x2="580" y2="565" stroke="#22d3ee" stroke-width="2.8" />
+          <line x1="740" y1="455" x2="740" y2="565" stroke="#22d3ee" stroke-width="2.8" />
+
+          <!-- Hana (700) + David (910) -->
+          <line x1="700" y1="290" x2="910" y2="290" stroke="#22c55e" stroke-width="3.5" />
+
+          <!-- David (910) & Sarah (1210) -> Adam (960), Alex (1120), Emma (1280) -->
+          <line x1="910" y1="290" x2="1210" y2="290" stroke="#ef4444" stroke-width="3.5" stroke-dasharray="8,5" />
+          <line x1="1060" y1="290" x2="1060" y2="475" stroke="#10b981" stroke-width="3" />
+          <line x1="960" y1="475" x2="1280" y2="475" stroke="#10b981" stroke-width="3" />
+          <line x1="960" y1="475" x2="960" y2="565" stroke="#10b981" stroke-width="3" />
+          <line x1="1120" y1="475" x2="1120" y2="565" stroke="#10b981" stroke-width="3" />
+          <line x1="1280" y1="475" x2="1280" y2="565" stroke="#10b981" stroke-width="3" />
+
+          <!-- Sarah (1210) + Ryan (1430) -> Lily (1450) -->
+          <line x1="1210" y1="290" x2="1430" y2="290" stroke="#22c55e" stroke-width="3.5" />
+          <polyline points="1320,290 1320,440 1450,440 1450,565" stroke="#22d3ee" stroke-width="2.8" />
+
+          <!-- Ryan (1430) Ex-Marriage -> Zack (1620) -->
+          <line x1="1430" y1="290" x2="1620" y2="290" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="6,4" />
+          <polyline points="1530,290 1530,440 1620,440 1620,565" stroke="#fb7185" stroke-width="2.5" stroke-dasharray="5,4" />
+
+          <!-- الجيل 3: أزواج الأشقاء -->
+          <line x1="960" y1="565" x2="960" y2="705" stroke="#a855f7" stroke-width="2.8" />
+          <line x1="1120" y1="565" x2="1120" y2="705" stroke="#22c55e" stroke-width="3.5" />
+          <line x1="1280" y1="565" x2="1280" y2="705" stroke="#a855f7" stroke-width="2.8" />
+
+          <!-- الجيل 4: الأبناء وأبناء الأشقاء -->
+          <polyline points="960,705 960,745 800,745 800,885" stroke="#64748b" stroke-width="2.5" />
+
+          <line x1="1120" y1="705" x2="1120" y2="810" stroke="#10b981" stroke-width="3" />
+          <line x1="1020" y1="810" x2="1180" y2="810" stroke="#10b981" stroke-width="3" />
+          <line x1="1020" y1="810" x2="1020" y2="885" stroke="#10b981" stroke-width="3" />
+          <line x1="1180" y1="810" x2="1180" y2="885" stroke="#10b981" stroke-width="3" />
+
+          <polyline points="1280,705 1280,745 1340,745 1340,885" stroke="#64748b" stroke-width="2.5" />
+
+          <polyline points="1120,705 1120,730 1605,730 1605,810" stroke="#fb7185" stroke-width="2.5" stroke-dasharray="5,4" />
+          <line x1="1520" y1="810" x2="1690" y2="810" stroke="#fb7185" stroke-width="2.5" stroke-dasharray="5,4" />
+          <line x1="1520" y1="810" x2="1520" y2="885" stroke="#fb7185" stroke-width="2.5" stroke-dasharray="5,4" />
+          <line x1="1690" y1="810" x2="1690" y2="885" stroke="#fb7185" stroke-width="2.5" stroke-dasharray="5,4" />
+        </svg>
+
+        <!-- تسميات الزواج والانفصال -->
+        <span class="edge-label m" style="left: 315px; top: 55px;">Married</span>
+        <span class="edge-label m" style="left: 695px; top: 55px;">Hana's Parents</span>
+        <span class="edge-label inlaw" style="left: 1785px; top: 55px;">Dina's Parents</span>
+        <span class="edge-label inlaw" style="left: 2135px; top: 55px;">Chloe's Parents</span>
+        <span class="edge-label m" style="left: 2485px; top: 55px;">Nora's Parents</span>
+        <span class="edge-label m" style="left: 2480px; top: 445px;">Omar's Parents</span>
+        <span class="edge-label m" style="left: 1060px; top: 375px;">Mark &amp; Dina (Married)</span>
+        <span class="edge-label d" style="left: 1530px; top: 258px;">Ex-Marriage</span>
+        <span class="edge-label m" style="left: 805px; top: 258px;">Married</span>
+        <span class="edge-label d" style="left: 1060px; top: 258px;">Divorced</span>
+        <span class="edge-label m" style="left: 1320px; top: 258px;">Married</span>
+        <span class="edge-label m" style="left: 1055px; top: 635px;">Married</span>
+        <span class="edge-label d" style="left: 1410px; top: 730px;">Nora's Ex-Marriage</span>
+
+        <!-- ==================== الجيل 1 ==================== -->
+        <button type="button" class="node" data-id="arthur" style="left: 220px; top: 85px;">
+          <img class="n-avatar" alt="Arthur">
+          <span class="n-name">Arthur</span>
+          <span class="n-role">Grandfather</span>
+        </button>
+        <button type="button" class="node" data-id="rose" style="left: 410px; top: 85px;">
+          <img class="n-avatar" alt="Rose">
+          <span class="n-name">Rose</span>
+          <span class="n-role">Grandmother</span>
+        </button>
+        <button type="button" class="node" data-id="thomas" style="left: 610px; top: 85px;">
+          <img class="n-avatar" alt="Thomas">
+          <span class="n-name">Thomas</span>
+          <span class="n-role">Hana's Father</span>
+        </button>
+        <button type="button" class="node" data-id="olivia" style="left: 780px; top: 85px;">
+          <img class="n-avatar" alt="Olivia">
+          <span class="n-name">Olivia</span>
+          <span class="n-role">Hana's Mother</span>
+        </button>
+        <button type="button" class="node" data-id="george" style="left: 1700px; top: 85px;">
+          <img class="n-avatar" alt="George">
+          <span class="n-name">George</span>
+          <span class="n-role">Dina's Father</span>
+        </button>
+        <button type="button" class="node" data-id="mary" style="left: 1870px; top: 85px;">
+          <img class="n-avatar" alt="Mary">
+          <span class="n-name">Mary</span>
+          <span class="n-role">Dina's Mother</span>
+        </button>
+        <button type="button" class="node" data-id="henry" style="left: 2050px; top: 85px;">
+          <img class="n-avatar" alt="Henry">
+          <span class="n-name">Henry</span>
+          <span class="n-role">Chloe's Father</span>
+        </button>
+        <button type="button" class="node" data-id="grace" style="left: 2220px; top: 85px;">
+          <img class="n-avatar" alt="Grace">
+          <span class="n-name">Grace</span>
+          <span class="n-role">Chloe's Mother</span>
+        </button>
+        <button type="button" class="node" data-id="robert" style="left: 2400px; top: 85px;">
+          <img class="n-avatar" alt="Robert">
+          <span class="n-name">Robert</span>
+          <span class="n-role">Nora's Father</span>
+        </button>
+        <button type="button" class="node" data-id="susan" style="left: 2570px; top: 85px;">
+          <img class="n-avatar" alt="Susan">
+          <span class="n-name">Susan</span>
+          <span class="n-role">Nora's Mother</span>
+        </button>
+        <button type="button" class="node" data-id="tariq" style="left: 2390px; top: 475px;">
+          <img class="n-avatar" alt="Tariq">
+          <span class="n-name">Tariq</span>
+          <span class="n-role">Omar's Father</span>
+        </button>
+        <button type="button" class="node" data-id="layla" style="left: 2570px; top: 475px;">
+          <img class="n-avatar" alt="Layla">
+          <span class="n-name">Layla</span>
+          <span class="n-role">Omar's Mother</span>
+        </button>
+
+        <!-- ==================== الجيل 2 ==================== -->
+        <button type="button" class="node" data-id="clara" style="left: 120px; top: 290px;">
+          <img class="n-avatar" alt="Clara">
+          <span class="n-name">Clara</span>
+          <span class="n-role">Aunt</span>
+        </button>
+        <button type="button" class="node" data-id="mark" style="left: 315px; top: 290px;">
+          <img class="n-avatar" alt="Mark">
+          <span class="n-name">Mark</span>
+          <span class="n-role">Uncle</span>
+        </button>
+        <button type="button" class="node" data-id="hana" style="left: 700px; top: 290px;">
+          <img class="n-avatar" alt="Hana">
+          <span class="n-name">Hana</span>
+          <span class="n-role">David's Wife</span>
+        </button>
+        <button type="button" class="node" data-id="david" style="left: 910px; top: 290px;">
+          <img class="n-avatar" alt="David">
+          <span class="n-name">David</span>
+          <span class="n-role">Father</span>
+        </button>
+        <button type="button" class="node" data-id="sarah" style="left: 1210px; top: 290px;">
+          <img class="n-avatar" alt="Sarah">
+          <span class="n-name">Sarah</span>
+          <span class="n-role">Mother</span>
+        </button>
+        <button type="button" class="node" data-id="ryan" style="left: 1430px; top: 290px;">
+          <img class="n-avatar" alt="Ryan">
+          <span class="n-name">Ryan</span>
+          <span class="n-role">Stepfather</span>
+        </button>
+        <button type="button" class="node" data-id="dina" style="left: 1785px; top: 290px;">
+          <img class="n-avatar" alt="Dina">
+          <span class="n-name">Dina</span>
+          <span class="n-role">Uncle's Wife</span>
+        </button>
+
+        <!-- ==================== الجيل 3 ==================== -->
+        <button type="button" class="node" data-id="sam" style="left: 390px; top: 565px;">
+          <img class="n-avatar" alt="Sam">
+          <span class="n-name">Sam</span>
+          <span class="n-role">Cousin</span>
+        </button>
+        <button type="button" class="node" data-id="maya" style="left: 580px; top: 565px;">
+          <img class="n-avatar" alt="Maya">
+          <span class="n-name">Maya</span>
+          <span class="n-role">Hana's Child</span>
+        </button>
+        <button type="button" class="node" data-id="leo" style="left: 740px; top: 565px;">
+          <img class="n-avatar" alt="Leo">
+          <span class="n-name">Leo</span>
+          <span class="n-role">Hana's Child</span>
+        </button>
+        <button type="button" class="node" data-id="adam" style="left: 960px; top: 565px;">
+          <img class="n-avatar" alt="Adam">
+          <span class="n-name">Adam</span>
+          <span class="n-role">Brother</span>
+        </button>
+        <button type="button" class="node" data-id="alex" style="left: 1120px; top: 565px;">
+          <img class="n-avatar" alt="Alex">
+          <span class="n-name">Alex</span>
+          <span class="n-role">Person</span>
+        </button>
+        <button type="button" class="node" data-id="emma" style="left: 1280px; top: 565px;">
+          <img class="n-avatar" alt="Emma">
+          <span class="n-name">Emma</span>
+          <span class="n-role">Sister</span>
+        </button>
+        <button type="button" class="node" data-id="lily" style="left: 1450px; top: 565px;">
+          <img class="n-avatar" alt="Lily">
+          <span class="n-name">Lily</span>
+          <span class="n-role">Half-sister</span>
+        </button>
+        <button type="button" class="node" data-id="zack" style="left: 1620px; top: 565px;">
+          <img class="n-avatar" alt="Zack">
+          <span class="n-name">Zack</span>
+          <span class="n-role">Stepbrother</span>
+        </button>
+
+        <!-- صف الأزواج في الجيل 3 -->
+        <button type="button" class="node" data-id="chloe" style="left: 960px; top: 705px;">
+          <img class="n-avatar" alt="Chloe">
+          <span class="n-name">Chloe</span>
+          <span class="n-role">Sister-in-law</span>
+        </button>
+        <button type="button" class="node" data-id="nora" style="left: 1120px; top: 705px;">
+          <img class="n-avatar" alt="Nora">
+          <span class="n-name">Nora</span>
+          <span class="n-role">Wife</span>
+        </button>
+        <button type="button" class="node" data-id="omar" style="left: 1280px; top: 705px;">
+          <img class="n-avatar" alt="Omar">
+          <span class="n-name">Omar</span>
+          <span class="n-role">Brother-in-law</span>
+        </button>
+
+        <!-- ==================== الجيل 4 ==================== -->
+        <button type="button" class="node" data-id="toby" style="left: 800px; top: 885px;">
+          <img class="n-avatar" alt="Toby">
+          <span class="n-name">Toby</span>
+          <span class="n-role">Nephew</span>
+        </button>
+        <button type="button" class="node" data-id="noah" style="left: 1020px; top: 885px;">
+          <img class="n-avatar" alt="Noah">
+          <span class="n-name">Noah</span>
+          <span class="n-role">Son</span>
+        </button>
+        <button type="button" class="node" data-id="mia" style="left: 1180px; top: 885px;">
+          <img class="n-avatar" alt="Mia">
+          <span class="n-name">Mia</span>
+          <span class="n-role">Daughter</span>
+        </button>
+        <button type="button" class="node" data-id="zoe" style="left: 1340px; top: 885px;">
+          <img class="n-avatar" alt="Zoe">
+          <span class="n-name">Zoe</span>
+          <span class="n-role">Niece</span>
+        </button>
+        <button type="button" class="node" data-id="ben" style="left: 1520px; top: 885px;">
+          <img class="n-avatar" alt="Ben">
+          <span class="n-name">Ben</span>
+          <span class="n-role">Stepson</span>
+        </button>
+        <button type="button" class="node" data-id="ella" style="left: 1690px; top: 885px;">
+          <img class="n-avatar" alt="Ella">
+          <span class="n-name">Ella</span>
+          <span class="n-role">Stepdaughter</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const people = {
+
+        arthur: { name: "Arthur", gender: "m", parents: [], stepParents: [], spouse: "rose", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD+0lEQVR42u2dr08dQRDH512eJjgwlU8RNIoKUo14Dt3+BYjWkBASDJDUVFfj3l9AMKQC2xeSJidrwBF8Q0V74Xjcj5nd2Z3Z3ZmkhrLv7r6f/c7M7t07Jt9+/HkG5XF+VkOuUYGFARiLz19mBsCicAC5usAcIByTFLqgnLunrAGkAKU4ANpgJAeAIhq2cEuCSNIBroKNAZEAURQALIyYIIoFgIERA4StA/4L3SV2jMWfOQDpiFDHNAcgAYdygwEgpKUQEAwA0Q3cEAyAMAQD4JiSuCAk1QVdfHqP/t3n2fcoXZJvd6QeAEX0mDC4IExzFf3VLKs/BofhCqHKXfwhGBoK87QU4bsg+Lrh/Kz2LsZVaeJzu8G3M6pKFZ87JblCqEoWnwuCTxdUlS5+CAgUF9hKWDgMAPN2BdUFIgC0pZ9QBdkckIALDIC066Q3447m2wAA8HD9NfqxN/YOAQBgbWcRdC0w1KZWpYrfPu7T7TxYGrIUZG2oztkf2gXY7QlzQIRuaCj03JCZfaCPqa/4xpeUgrSkn5hpqNcBjVXUfAmuNSubNvENrKHZ7jteygF9D6hy50XsMRrxHu/v3ogZY3ysVXHlI1II4bvEo4roOz5qCsIKSElRXADXN7fg8f4O1je3nAr36PhUAHCK6gJBcny2CzFMVzL68/rq5Z/LeAOAh0AVz3e8uhQksSB7+P0z/vgSHNBs/2rpSkJtS6flAN9tAQXbClnVgFJCDICWNCSZfpJywOXuCVzunqB/1xzA7IKDm+NREBRIGmY/AMDk3f6v3pvynF/F6YtmCxjbp2MEbmBJA8DoJ56CqLXg4Oa4V+Ch/9M4+9W0oWs7C3i6ncPG3iHaCVihNYuvsgiH7oq0bUmjAYS+Y9aejaFEan9u6NmP1WswBXF8B8oFQpOOKMVZi/B9OurfiuioCW3xXECsOklDzveqARJuaItJuSUpKT5FpynGPhJPTPw75hIAXh5jcakPp4tl8LWMa/pRl4L6QJ8ulq8guIgfa2HJuhKOcfJ9orsITgUS+nownzvVNNtDiN73+W0YzbmIvDcU6wAuF6wKH1p0F2dwXBv2MyqpWX8031Yhfte5xGw6SAB83ouwKr7G8IHgmh1IKajrxMYOloLwvu0rVROvFOT69vKUxPdxA7V+ONUATCpKWXwKBN/GhKUIr55cDuJjIHAUa2cAmFd2pS7+0HX45H02Bwy9YzkX8VchcL/Ym9wFpbK40r5oY60BOf+xzdDXXYWyaq7BfX32bKhwsLahuc9+TEE2B5ToAAtBAKWlH+40ZA6wFGQALAyAAbAwAAbAwgAYAHI0W7J9j/3lGs31qrgfYGEAygZQWhriSj8AAH8BiWMtP7futUEAAAAASUVORK5CYII=" },
+        rose: { name: "Rose", gender: "f", parents: [], stepParents: [], spouse: "arthur", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEPUlEQVR42u2dvU4cMRDH51aHQEqDlIIrUkGJRJnuitBEkXgBilS8AVFqRI3IG6TmBSKhNKS4jiZSJMpQpbgUkWgiBV2RNFnJMmvf2B57Zu2ZCgHe2/3/5steYyarr8u/INwWb95DrdaBmgJYZ/PrCwWg1jiAWqNAI4DZJmPogmrunqoGMAYozQGQBqNpABJAjBLAy1evnT+7/fLZKfC6TooDxGgA+ETHwLDF9cEoCUI8gBjhXSBcwrpglAAhGgCF+FgILhC5IYgFQCl+CITSILpWxDevG1OMcy2F6FKEB0JI4VYAgYYVMzcEcQBypZ+U6+eEoCkoMiVRQVAACdFAAUEBMENQAAULulgAZmEcWkzLMRkDAHj35xtJFKRAYJ8J5+56MHa5dUDi/TGz5a518SkjISYKutbFp4CQkoo6FT8dQspCnXZBzK1pp96fJxWJBCBdfMpUhI0CTUHM1qn380aBRgCzFZkJ+7z/fnMFAAA/bz4Uf/idw1MAANh93CCdJdue72tTWSOAU3zzc/v7yNGSagrSIizT+3NHAXZ5IjuAsXU/pZcnNAW1mIKkpJ+SachlU+zWbQ7r28RYWKnji0bA0E4wCeI/LO+eiFliPHU76nLwbmgQNwhbvFARU8cXTUFYkiEpigrg9mwfHpZ3sD3bZxkvBgClqDEico6vdiKG6Uqw36ceXxWA2C0ftlih4qWOT71/8hQkKRJKja82BfXLv1K6EsyydFM1QJcihNQBbitx32wRICUNcaafogBSvelqfg5X83P0744lallrQEgUHC/O1oIIgSTB+wEAJjezt86X8qlbr4fMfsERujSNEbiHFQuAyvsx+hWPAPvhQmvB8eLMKbDvZ6XFH9VEbPdxA+43V7BzeIqOBKzQUlMPaw3weVnursh3fY52GQ2A+o2ZKxXlhGBeN3fqIdmcm3sJegiCWROoQJjXMj+jlOeL3Rnneng7GmJB2GOHcj73LH0aGlY5oqIXwWxR+8Jspw9MkR4CVtLrQ9L1FBM+pXZMXG4dPIFgzhVi6gO3169zWFHvA+bXF3D7/2tzR50pImbvjqu99B3iJ3ImnHtW7AvXvaMTAAB4/vtH8mf8evYCAAC+f/qYvdkI1WnK6e0u0YfE6w0DxB4zdH0TRn8vLOeGYiOAKgps4YdEL212ZFA8m8jNueYN7h2diBB/6F5KbtMMApByLoItvkRLgRCbHYJS0NCNhZzBKVX4dWkp9JzRrH+iFHLxsYqfEg2h9SOqBmBS0ZjFD4Eg4rwg++ZqEB8DgfXQPsyRXWMX3/ccKXmfLAJ8ZyzXIr4Ngfpg7+AuaCyTK+mTNtIaUPM/28z93F2uUK3VqJ9PN+cyG2kbWrv3YwqyRkCLEaDGCKC19EOdhjQCNAUpADUFoADUFIACUFMACiDY+iVZ17a/Wq1/XhHvA9QUQNsAWktDVOkHAOAfNeFHj/YDpcMAAAAASUVORK5CYII=" },
+        thomas: { name: "Thomas", gender: "m", parents: [], stepParents: [], spouse: "olivia", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD4ElEQVR42u2dv2tUQRDH554pLdIZ0NLiMBDtLRRJJVdZCGIvKEcKG0GwFWwsDrEQLFKInZVYifgnXJQTC8sEYpfCUtDifPJ8vh+zuzM7s7szTcLl7e1738/Od2f33r1MHn3++QuUx+PnryDXqMDCAIzFw3u3DYBF4QByzQLLAOGYpFAF5Vw9ZQ0gBSjFAdAGIzkALqJhJ25JEElmgK9gY0AkQBQFAAsjJohiAWBgxABh64A/QneJHWPxZxmAzAiuPi0DkIC5ssEAONgSBwQD4JgN1BAMgDAEA+BpSVQQkqqC9m9eQR97dPVOlCoptDpSD8BF9JgwqCCoBEAhOjeMtgX5QqhKEh8A4OzHF6om5kqT8NziNyFQgKBYHVcljHrObAitjKpSxae2JF8IVcniU0EIsaKqdPE5ILhkga2EhcMAEG9XuGaBCABt9sM1IVsGJJAFBkA4xPeCFrs7AADw/cPT6H2fuXYfAAB+3HjAuhYYKlOrUsVv9nv6zRM2GzILsjJU5+jnzgLs9oRlQIRqyCzILEin/cS0ob7YqFNF45fg6jLRF1Zo+6gZ0HeDKrUvYvuoxTs5Xv0nZoz2sVbFVYhIHMJ3iecqYmj7qBaEFdDFoqgAbm5tw8nxCja3tkXaqwFAKaqPiJLts12IYaoS7OvU7YsH0CWWq3ih7dVZkKZMiNU+2wyot3+1VCVc29K2FWFbERZqAWixIUn7EZ+Ez19Y1+iX5y9Hj50fHAIAwLOL51DHYo5rnsPSLGg4akHnB4d/YXQJ3/c3rTE5dXe/90N5yq/idMWlr2+d22AExo7+ZiynM/Lrw+gnakHL6cwZQjMTKITnEj+LhRj1KLcqSNno09A/GkDOD0/lCJKbc2NtQUuNwlj9qr0zThKCtPV4AeC2oeV0xi5MjD5IvyEj8UkYl0ASo35MP1Vl6L8jZ/37u71bwe97ffF6/VN4YDmvhGOsivvStb55qx313s1QfPuy6nx97/0n9ix31WlDx2gfFh0jLiaa79+EUZ+LyHNDsRlAlQVt4TGic0c7MyiuTeXNuc0TXOzuqBC/61xiLjqdAIQ8F6EtvsYIgeDrDk4W1HViY52lIPyYLblcoysAZwvyfXp5SuKHZIPr/OE1B2CsKGXxXSCEFiYkk3D75HIQHwOBYrL2BoB5ZFfq4g9dh4pnxg09YzkX8dsQqB/s7VwFpbK40r5oI50Dcv5nm9zXXXGlaq5BfX12b6hwkJahuY9+zIRsGVBiBlgIAijNfqhtyDLALMgAWBgAA2BhAAyAhQEwAM5Rb8n23faXa9TXq+LzAAsDUDaA0myIyn4AAH4DiKACHeBnQu0AAAAASUVORK5CYII=" },
+        olivia: { name: "Olivia", gender: "f", parents: [], stepParents: [], spouse: "thomas", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEM0lEQVR42u2dr08dQRDH511eUlEBCQJEDbUoBBKDQNE/AFf/HL4lpL6uvo4/gKcQNUiSVj2NQYBoAgLRhISaXnJdbu9md2d2ZvdmZPv2fnw/+53Z3ds7ZverlxdQHt8+/IJaowELAzAWi4tdA2AxcQC1usAcIByzEkZBNY+eqgZQApTJAdAGozgAIaJhC7ckiCIdECvYGBAJEJMCgIWRE8RkAWBg5ABh84B/QveJnWPyZw5AOoLrnOYAJGAuNxiAgLTEAcEABLqBGkJxNWDv8Gj0Nx/ffGGvC1Q1QT0AjOA5gXRBUEBQC4BCeC4QlBDUARgSfuPpFn2c32/fsYKggqAKgCt+iOChQFIhUNUEFQA4hecEQQGh0ST+xtMtq/h95/j+55PojLzRJH7O4IAQM0dopig+NYSUiVozVfEpIaSkokbLzZd+HbGpqJHq/VrEdyFQpSKVADhmtxxBkYqwLmhKtXwt19VY75d1gT0PEI4sSxFDvf/x+QYAAO5/fM1+85sHJwAAsDbf9v4mZqkiZIlC1AGS4nfP214HVYTMCywFCUcz1d7P7QLs8gQ7gNJGPxyjIUtBloJ0pp+cacgX89YqGl+Ca4eJsbBS22d1gG+DqrT4D3erV2LmaE89HPV18KavkTQIV7xQEVPbZ01BWJIhKYoK4PrWDjzcrWB9a0ekvRoAlKLGiCjZvtqJGGZUgv136vZVAYjdd+OKFSpeavvU6ydPQZqckKt9tSmoXf7VMirBLEtPqgbYUoSSOiAdOa5bzAFa0pBk+skKILU3ne+fwfn+Gfq3pbhWtAaEuOD46nQURAgkDb0fAGD2+f1P70N56vehAF4/4AhdmsYI3MKKBZDzVabsDnBvLrQWHF+degUe+r/c4hc1EVubb8Pj8w1sHpygnYAVWmvqEa0BQ72Me1Q0dHyJ4TIaAPUTM18q4oTQPS536iHZnMu9BN0HoVsTqEB0j9U9R66er3ZnnO/mXTfEgnDb9uV86Vn64DC0z0qcrvANUbuBKdJ9wHL2+hDNRgFwzQewEHwgQid7OXt9iF6qngcsLnZhAUsA+H9HXVdEDAzf8PL6cpmtI5GlIG4X+EYLHFsauwC40mqoTnPJ3p5DdN/xuzDaaxH5bijWAVQucIXXsHnXdQbFvancnNu9wL3DIzU7p91ryblNMwhAyncRXPE1RgqE2OwwT+3RYycrQfg+CNeXS3RtSHFMcAqK/Xp5aS9qxLohtH5E1QBMKipZ/BAIqQMTkiLsXlwN4mMgUBTraACYD5qWLv7QfVCtkSU5YOgby7WI70Kg/rB30ESspMmV9kkbaQ2o+Y9tct93w2XVWoP6/mxzrnCQDkNr7/2YgmwOmKIDLAQBTC39UKchc4ClIANgYQAMgIUBMAAWBsAABEe7JOvb9ldrtPer4nmAhQGYNoCppSGq9AMA8Bew1mGVu0QKtwAAAABJRU5ErkJggg==" },
+        george: { name: "George", gender: "m", parents: [], stepParents: [], spouse: "mary", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD/klEQVR42u2dv08VQRDH521eR0MHMbZWhIR/gObF3tJQAS2FL4HGjpDYYmJji1S0WtkQG/4BIqGi1Ch0NNRa6MXzcT9mdmd2Z3dnEhOC7Lu772e/M7N7xzF59fPzL1Ae7999gFLDgYUBGIu9+Y4BsKgcQKkuMAckjkkOXVDJ3VPRAHKAUh0AbTCyA0ARDVu4U4LI0gG+go0BSQGiKgBYGDFBVAsAAyMGCFsH/BW6S+wYiz9zANIRUsc0ByABS7nBABDSkgQEA0B0AzcEA5AYggHwTElcELLqgj7O3qB/9seLp1G6pNDuSD0AiugxYXBBmJYqejuefPouDsMXgitd/CEYGgqz0yS8tPhtCBwgOFbHroZZL+mG0M7I1So+d0ryheBqFp8LQkgqcrWLLwGB4gJbCScOA8C8XUF1QRIA2tKPVEE2B2TgAgOQOJJvxp1uHAAAwN2Xt9GPvTLbBwCAh9110bXAUJvqahW/fdylkyuxNGQpyNpQnbNf2gXY7QlzQIRuaCj03JB59pw+5uacb3xNKUhL+omZhnod0FhFzS/BtWZl0yY+gjU020PHp3JA3wOq3HkRe4xGvPvb60dixhgfa1XsQkSSEL5LPKqIoeOjpiCsgJQUxQVweXUN7m+vYXl1zatwj47PBQCnqD4QUo4vdiGG6UpGv39z/u+fz3gDgIdAFS90vLoUlGJBdvfta/zxNTig2f7V0pVIbUvn5YDQbQEF2wpF1YBaIhkALWkoZfrJygFnm0dwtnmE/llzALMLti4OR0FQIGmY/QAAk+nrl7035Tl/Facvmi1gbJ+OEbiBlRoARr/kKYhaC7YuDnsFHvo/jbNfTRv6sLsOSydXsDLbRzsBK7Rm8VUWYemuSNuWNBqA9B2z9myUEqn9udKzH6vXYAqi3gfggtCkI0px1iJ8n476tyI6akJbPB8Qi07SkPODakAKN7TFpNySTCk+Racpxj4pnpjYm+8AzP983TzG4lMfti+PxdcyvulHXQrqA719efwfBB/xYy0sWVfCMU6+T3QfwalApK8H87lTTbNdQvS+z2/DaM4lyXtDsQ7gcsGi8NKi+ziD49qwn+FSzfrTjQMV4nedS8ymgwQg5L0Ii+JrjBAIvtmBlIK6TmzsYDkIH9q+UjUJSkG+by/PSfwQN1Drh1cNwKSinMWnQAhtTFiK8OLJlSA+BgJHsfYGgHllV+7iD11HSN5nc8DQO5ZLEX8RAveLvcldUC6LK+2LNtYaUPIf25S+bidl1VKD+/rs2dDEwdqGlj77MQXZHFCjAywSAqgt/XCnIXOApSADYGEADICFATAAFgbAAJCj2ZLte+yv1GiuV8X9AAsDUDeA2tIQV/oBAPgN9lQ4qRQeg+kAAAAASUVORK5CYII=" },
+        mary: { name: "Mary", gender: "f", parents: [], stepParents: [], spouse: "george", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEOUlEQVR42u2dv09VMRTHDzePEONC4gCDCwwOsspISHBidiL+DS7shry4ObjwNxj+ARMnTQgjrjg4wGIMDiYsDoQYXbxJrW3faXvac257zkTyXu+79/s5v9rblKVf317/BuH2/sURtGoDqCmARbZ/PFcAap0DaDUKNAKYbWkKXVDL3VPTAKYApTsA0mB0DUACiEkCePL4rfezT5+fewVe1ElxgJgMgJDoGBi2uCEYNUGIB5AivA+ET1gfjBogRAOgEB8LwQeiNASxACjFj4FQG8TQi/jmdVOKcamlEF2KCECIKdwKINKwYpaGIA5AqfSTc/2SEDQFJaYkKggKICMaKCAoAGYICqBiQRcLwCyMrsW0EpMxAICXHx6RREEOBPaZcOmuB2Ovnn4h8f6U2fLQu/iUkZASBUPv4lNAyElFg4qfDyFnoU67IObWdFDvL5OKRAKQLj5lKsJGgaYgZhvU+3mjQCOA2arMhEPef7lyBwAA3z++qf7wa3uHAACwebtMOku2PT/UprJGAKf45u+O91GiJdUUpEVYpveXjgLs8kRxAFPrfmovT2gK6jEFSUk/NdOQz2bYrdscNraJqbByx1eNANdOMAni31xf/CdmjfHU7ajPwQfXIG4QtnixIuaOr5qCsCRjUtS/ANOXd1fXt+Dm+gJW17dYxosBEDu7o7Rc8SSLL7YN9RVMbCHNHd8UgNQtH7ZYseLljs+9f/IUJCkSao1vNgWNy79SuhLMsnRXNUCXIoTUAW6rcd9sESAlDXGmn6oAcr3pZGcOJztz9HenErWsNSAmCg7OjhaCiIEkwfsBAJbePbvnfSmfu/XaZfYLjtilaYzAI6xUAFTej9GvegTYDxdbCw7OjrwChz6rLf6kJmKbt8twuXIHa3uH6EjACi019bDWgJCXle6KQtfnaJfRAKjfmPlSUUkI5nVLpx6Szbmll6BdEMyaQAXCvJb5G7U8X+zOON/D29GQCsIe68r53LP0YBvqCqWSUeFrUU3DFGkXsJpeH6PZQgCl5gNYCD4QsZO9ml4fo5eo9wH7x3PY//u3uaPOFBEDw9dehg7xE5uCSkeBr1vY2D4FAIAHP79m/8aP+w8BAODqfLd4sxGr04zT232iu8QbDQPEHuO6vgljvBeWc0OxEUAVBbbwLtFrmx0ZFM8mcnOueYMb26cixHfdS81tmlEAcs5FsMWXaDkQUrPDLNejY87glCq8C8LV+S66NlQ9LyiG7tTEp4iG2PqRVAMwqWjK4sdAEHFekH1zLYiPgcB6aB/myK6pix96Dqo1sqwICJ2x3Ir4NgTqg72jJmJTmlxJn7SR1oCW/9lm6eceSoVqq0b9fLo5l9lI29DWvR9TkDUCeowANUYAvaUf6jSkEaApSAGoKQAFoKYAFICaAlAA0TYuyfq2/bVq4/OKeB+gpgD6BtBbGqJKPwAAfwAht1VxU4Dr6QAAAABJRU5ErkJggg==" },
+        henry: { name: "Henry", gender: "m", parents: [], stepParents: [], spouse: "grace", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD+UlEQVR42u2dPU4dMRDH/VbvAHTADZCgSJfqNUhI3AChSJwB0VEhKrooZ0iEuAISUhqK9BFI3ADoOAFJQSxZm+fdsWfGM7ZnSsBr7//nmfHH2ix+/X7/45Tb6cm1a9UGZ2YA5uzb9y8GwKxzAK16gXmAsC1qGAW1PHpqGkANULoDoA1GdQBSRIMmbkkQVXpArmBzQCRAdAUACqMkiG4BQGCUAGHzgH9CrxO7xOTPPADoEVx1VgXg8GAP/Lc72+dVQFANIEVwLiBjENQQVAKICX9794B+Rg4ITgiqAIxFSxE89dmpILggqADAKTwnCAoI4gBCQTiFn6pXEoIoAC9CSeFjbZCCMPQsflj/0/MVy7KGSgBaxMdAGPf6XAiDlPhaDQOhqhCkpfdj2xNCyPGCwXo/zguw+WBpvR/erljIOT25zs4BRYehUx6gFUpKzM8Zmtp+gLAZACYPgYakojnAh5mjo5XRMg/Q4QUGQNjUrIa+/vxavO7N/TPnHH77cm4uMDUiGnoVP6wXM/HCLlFYCOo1CUv3fm4vgC5PmAcIzZoNQM8hSEv4KRmGojNh7yoaD8H5YWIuLGz5oh4Q+0CVOi5C6/Divb08/idmifKlZsUDRiQO4deJlyoitnzREAQVMCVEUQHc2Np1by+PbmNrV6S8GgCUouaIKFm+2YkYZFQC/Tl1+e4BrBMrVTxseXUhSJMnlCrfrAf45V8toxKuZWlbirClCDO1ALSEIcnwU5UH3Kwu3c3qEvy35gHEXnB8fzELIgWSht7vnHOLz59+RDflqc9DrTO/BAwdMkIE9rCkAUD0Ew9Bqbng+P4iKvDU7zT2fjUTsZ3tc/f0fOU298/AngAVWrP4KpMw96hI25I0GAD3jlnYG7lECp/L3ftJPs7FHDzAQPDhKCU5axE+pqPqHBDLCaF42D1hLTEflQMkvCEUM2VLUlL8FJ2WEPeR+GLio86PesOjTan5ITz6JLGrN1enqhAUA31795B1wnJ87qzExJJ0Jlyi8THROY60xg4Ccr0P5LlLTb2d+xxx7GYW3xaRe0OhHkDlBWPhNRzeHnsGxbup/Dg3bODhwZ6ak/PjtpQcdCQBwNyLMBZfo2Eg5EaHJbZHp5wer+GuiPAqHWhuKHpfUO7t5bVc1IH1htT8kZUDIKGoZvFTIGAHJiRJeNy4FsSHQKBI1tkAIFd21S7+1HtQ3SOK8oCpG8dbEX8MgfpO6aSJWE2TK+2TNtIc0PI/2+R+74HLVVs16vezb0OFjXQY2nrvhyRk84AePcBMEEBv4Yc6DJkHWAgyAGYGwACYGQADYGYADECy+SXZGu7/pzT/vir2A8wMQN8AegtDVOHHOef+AsjuQ3+85nNiAAAAAElFTkSuQmCC" },
+        grace: { name: "Grace", gender: "f", parents: [], stepParents: [], spouse: "henry", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAESUlEQVR42u2dsU4cMRCG56ztUoBEcRRpKKh4Bhr6PADSvUMkKFCq01UoRSLxAOkikadIwyuEKgUNBSkiQUER6ZSkYSXj293z2GPP2J6RkJC43fX+n/8Z2+tbZn++/fgHwuPr+w9QaxjQUADbYnF1qQA0GgdQqwvUAcwxK2EUVPPoqWoAJUBpDoA0GMUBwIjmW7g5QRTpgFDBtgHhANEUAF8YOUE0C8AHRg4QOg94EXpI7ByTP3WApyNSXVMd4Ak4lRsUACItpYCgAJBuoIZQXA04PL/Y+pnlmr5fucJT1QTxAHwEzwnEBkEBQSwACuFTgaCEIA7AlPB7z/fe5/n95m1SEFQQjGTx957vX/1gYurYVfc3y0y6GAcMCZ8qXGfEuIGiMBtJ4of0dGy414hxA0URNpLEzxkpIISkItOi+NQQYuqBaVV8SgjFjoK4xadsR2gqMly9X4r4LgTqIaooAClmtymCIhX5usCUavla2mW09/O6QJ8HMEeWpYip3v+0vgMAgF/fP2e/+fnJGQAA7HQHo58JWarALFGwOoBTfPu6fTuoAjMv0BTEHKbV3p/aBb7LE8kBlDb6STEa0hSkKUhm+smZhsai660i8Utw/TAxFFbs8VkdMLZBlVv8x4fbDTFzHE89HB3r4GboIG4QrnhYEWOPz5qCfEliUtQrgF1443b3j+Dx4RZ2949YjhcDADu7o4xY8SSLL3YYOlYwfQtp7PFVAQjdd+OKhRUv9vjY9pOnIElOyHV8tSmoX/6VMirxWZZuqgboUoSQOsAdOdrNpoyUNMSZfrICiO1N18cruD5eeX+2FNey5gaMC05vlltBYCBJ6P0AALMv83ejD+Wpvw8FsPmAA7s07SNwDysUQM6vMmV3gHtz2FpwerMcFXjqb7nFL2oittMdwNP6DuYnZ95O8BVaauphrQFTvSz1qGjq/BzDZe8rUj8xG0tFKSHY502dekg256Zegh6CYNcEKhD2uexr5Or5Uzqy14Dl2myMjPqaYPfa2GfCYzmfe5ZuUtgqBMJUSsI6YuizQ70+lfgYnTof++TaMeG6oRfN3i6CTUvcvX5bGhf1PGBxdQmLl9/tHXW2iD57d8aGlz8/fcxW30hmwqlnxVN2TbGl0QaQarCB1anj7O05RB87vw2jbwvLe0N9HUDlAld4CZt3XWdQ3JvIzbl2Aw/PL8TsnHbbknObJgpAzHsRXPElRgyE0OyASkFDDdt2sRKEjx0xxby2Bp2CQt9eXtoXNULdgK0fQTXAJxWVLD4GQuzAhKQIu42rQXwfCBTFOhiAzwtNSxd/6j6o3iMa5YCpdyzXIr4LgfrF3uhRUCmTK+mTNtIaUPM/20x93yaVVWsN6vvTzbnMQToMrb33+xRkdUCLDtBgBNBa+qFOQ+oATUEKQEMBKAANBaAANBSAAkBHvyQ7tu2v1ujvV8TzAA0F0DaA1tIQVfoBAPgPEPlzOEXst3UAAAAASUVORK5CYII=" },
+        robert: { name: "Robert", gender: "m", parents: [], stepParents: [], spouse: "susan", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD3UlEQVR42u2dIW9UQRDH517Ot45egmmCagWiOYUjpIagkTjUhQTE6RrMCWpqIEHwGQimIXwBgqg41CU1l1BcMVgQvde83r13b3Z3Zmd2d0Y17e3te//fzuzMvn3bwfu/y3+g3KYnM8jVKjAzAH02O5kaALPCAeTqBeYBwjZIIQvKOXvKGkAKUIoDoA1GcgBcRMNO3JIgkvQAX8H6gEiAKAoAFkZMEMUCwMCIAcLqgJXQbWLHKP7MA5AewdWneQASMJc3GACHsMQBwQA4egM1BAMgDMEAeIYkKghJZUFvj56jP/vn2VGULCk0O1IPwEX0mDCoIKgEQCE6N4z1EOQLoSpJfACAnc8/VE3MlSbhucVvQqAAQVEdVyWMek5vCM2MqlLFpw5JvhCqksWnghASiqrSxeeA4OIFVgkLmwEgXq5w9QIRANrCD9eEbB6QgBcYAGETXwua7h8DAMDvb++i933v8ZubH148Ya0FtqWpVani3+n301e2MGQhyNJQnaOf2wuwyxPmARGyIQtBFoJ0hp+YYajLhrWraHwJ7jZN9IQV2j6qB3RtUKWOi9g+avGur+YbYsZoH6sqrkJE4hC+TTxXEUPbRw1BWAFdQhQVwN29Q7i+msPu3qFIezUAKEX1EVGyfbaFGCorQf6eun3xANrEchUvtL26EKTJE2K1z9cDVsu/WrISrmVpW4qwpQgzvQCUhCHJ8CM+CT84uMnRH00+9n52crEEAICzh/dRn8V8rnkNCwtB260WdHKxvIXRJnzX37TaYGf6qvOhPOWrOK2j7/sv5zYYgbGjv2mL8Yj8/jD6iYagxXjkDKHpCRTCc4mfRSFGPcotC1I2+jT0jwaQ8+GpHEayOTfWErTUKIzVr9qdcZIQpEOPFwDuMLQYj9iFidEH6RsyEk/CuASSGPV9+qlKQ9tGzoenr4O/9+WXUxUDy7kSjlEVdx6Yt9q8tVE9H/Q/4138nLf3dXnO7uWuOg01jfYu0THiosJB4/ubMOprETk3FOsBVF6w8fICQnT2wbDmGRT3pnJz7p0L3D9WIX7btcQsOp0AhJyLsC6+RguB4BsdhqEjuq+zFIRvgzC7PEfPDSEe4xyCfE8vT0F8Cm9wnT+85gBMKEpZfBcIoYkJySS8fnE5iI+BQDFZewPAHNmVuvjb7kPFmXHbzljORfyNyZn4YG+nQiyl4kp70UY6B+T8zza577victVsRSe+P9sbKmykaWjuox8zIZsHlOgBZoIASgs/1GHIPMBCkAEwMwAGwMwAGAAzA2AA3AuS+sizjm1/uVp9vyqeB5gZgLIBlBaGqMIPAMB/AhHzXVjtxFYAAAAASUVORK5CYII=" },
+        susan: { name: "Susan", gender: "f", parents: [], stepParents: [], spouse: "robert", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEMElEQVR42u2dv09VMRTHDzePMOhA4gADExthcpfEsCJhYOLPkH8A+Af0f3BhMsYAqzHBXRfCxuSAgwmDDIREHcxNmtr2nbanPee254y81/vu/X7Or/Y2ZeH+2+8/INzev/oIrdoAagpgnu2f7ykAtc4BtBoFGgHMtjCFLqjl7qlpAFOA0h0AaTC6BiABxCQBvHj53PvZl89fvQLP66Q4QEwGQEh0DAxb3BCMmiDEA0gR3gfCJ6wPRg0QogFQiI+F4ANRGoJYAJTix0CoDWLoRXzzuinFuNRSiC5FBCDEFG4FEGlYMUtDEAegVPrJuX5JCJqCElMSFQQFkBENFBAUADMEBVCxoIsFYBZG12JaickYAMDbX8ckUZADgX0mXLrrwdjrp8ck3p8yWx56F58yElKiYOhdfAoIOaloUPHzIeQs1GkXxNyaDur9ZVKRSADSxadMRdgo0BTEbIN6P28UaAQwW5WZcMj7b5YeAQDgx6c31R9+ZfsQAADWHxZJZ8m254faVNYI4BTf/N3xPkq0pJqCtAjL9P7SUYBdnigOYGrdT+3lCU1BPaYgKemnZhry2Qy7dZvDxjYxFVbu+KoR4NoJJkH8u9ur/8SsMZ66HfU5+OAaxA3CFi9WxNzxVVMQlmRMiqICuLy6CXe3V7C8uskyXgwASlFTROQc3+xEDNOVYP9OPb4pAKlbPmyxYsXLHZ97/+QpSFIk1BrfbAoal3+ldCWYZemuaoAuRQipA9xW477ZIkBKGuJMP1UB5HrT6dYJnG6doL87lahlrQExUXBweTQXRAwkCd4PALDwbu2D96V87tZrl9kvOGKXpjECj7BSAVB5P0a/6hFgP1xsLTi4PPIKHPqstviTmoitPyzCzdIjrGwfoiMBK7TU1MNaA0JeVrorCl2fo11GA6B+Y+ZLRSUhmNctnXpINueWXoJ2QTBrAhUI81rmb9TyfLE743wPb0dDKgh7rCvnc8/Sg22oK5RKRoWvRTUNU6RdwGp6fYxmcwGUmg9gIfhAxE72anp9jF6i3gfsn+/BPvy7eXNHnSkiBoavvQwd4ic2BZWOAl+3sLGzCwAAz+6/Z//GzydrAABwfXFWvNmI1WnG6e0+0V3ijYYBYo9xXd+EMd4Ly7mh2AigigJbeJfotc2ODIpnE7k517zBjZ1dEeK77qXmNs0oADnnItjiS7QcCKnZYZbr0TFncEoV3gXh+uIMXRuqnhcUQ3dq4lNEQ2z9SKoBmFQ0ZfFjIIg4L8i+uRbEx0BgPbQPc2TX1MUPPQfVGllWBITOWG5FfBsC9cHeUROxKU2upE/aSGtAy/9ss/RzD6VCtVWjfj7dnMtspG1o696PKcgaAT1GgBojgN7SD3Ua0gjQFKQA1BSAAlBTAApATQEogGgbl2R92/5atfF5RbwPUFMAfQPoLQ1RpR8AgL+qAUrRfhW00QAAAABJRU5ErkJggg==" },
+        tariq: { name: "Tariq", gender: "m", parents: [], stepParents: [], spouse: "layla", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEAUlEQVR42u2dPU5cMRDHvU+rrZFWERwBiRtE2oZbcIStVtDQQaCIRJPVVuQGNDlDGs6AxBFIgUJNkzRYcpzntzP22DO2Z8pk/ez3/3lm/PFsZl9///hjhNt2tzOt2mDUFMA+O99sFIBa5wBa9QL1AGab1TAKann01DSAGqB0B0AajOoAYESDJm5OEFV6QKxg+4BwgOgKABRGSRDdAoDAKAFC5wEfQo+JXWLypx4A9IhcdVYF4O74CvzbxXpZBQTRADCC5wLig6CGIBJASPjL59vkZ8SAyAlBFABfNIzg2GdjQeSCIAJATuFzgqCAwA7AFSSn8FP1ckJgBWBFKCl8qA1cEIaexXfrf79/zbKsIRKAFPFTIPi9PhbCwCW+VEuBUFUIktL7U9vjQojxgkF7f5oXpOaDufZ+eLtCIWe720XngKLD0CkPkAoFE/Njhqa6H8BsCiCTh0BDUtEcYMPM989bpaUeIMMLFACziVkN/fXzW/G6D08vjDHp25f75gJTI6KhV/HdelMmXqlLFBqCek3C3L0/txdAlyfUA5hmzQqg5xAkJfyUDEPBmbB1FYmH4OwwMRZWavmiHhD6QJU6LkLrsOK9vTz9J2aJ8qVmxUOKSDmEHxMPK2Jq+aIhCCogJkRRATw4OjFvL0/m4OiEpbwYAJSixojIWb7ZiRhkVAL9d+ry3QMYEwsrXmp5cSFIkieUKt+sB9jlXymjklzL0roUoUsRamIBSAlDnOGnKg94WN2Yh9UN+LfqAcRecPZ4vRcEBpKE3m+MMbNPX1bBTXnq81BjZpeAoUNGiMAWFjcAiH7sIQibC84er4MCT/2fxN4vZiK2WC/N+/2rOTy9AHsCVGjJ4otMwrlHRdKWpMEAcu+Yub0xl0juc3P3fqhekwBKL0Ev1st/cgIVCPdZbh2lbEpHkYtxNie4vTZ1T1hKzE/KASU37n2xMB4x9tuS4mN0mkPch+OLifPNxpiPat2jTdiw5B594tjV21enqBAUAn35fBt1wtI/d1ZiYkk6Ey7R+JDoOY60hg4C5nofyHPnknp77nPEoZtZbFtY7g2FegCVF/jCSzi87XsGxbuJ/DjXbeDd8ZWYk/N+W0oOOlAAUu5F8MWXaCkQYqMDKgSNNQxzeryWuyKww9eU++TQISj29vKaxE/xBmz+iMoBkFBUs/gYCKkDE5Ik7DeuBfEhECiSdTQAyJVdtYs/9R5U94gmecDUjeOtiO9DoL5TGj0KqmVyJX3SRpoDWv5jm7nfe8jlqq0a9fvpt6HMRjoMbb33QxKyekCPHqDGCKC38EMdhtQDNAQpADUFoADUFIACUFMACgBtdkm2hvv/Kc2+r4j9ADUF0DeA3sIQVfgxxpi/yY9B7oH0/8cAAAAASUVORK5CYII=" },
+        layla: { name: "Layla", gender: "f", parents: [], stepParents: [], spouse: "tariq", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEQklEQVR42u2dMUsdQRDH5y2vS0DBQosU2qTxKygh4pcQAkLKlH4B8QuktBQEQchnCIHEfAUJpNHCwhQBLewkSfOOnOvt3czu7O7s7gwIgu/eu/v/9j8zu7fvnP358ekvCI/vH95DrWFAQwFMxdbxiQLQaBxArS5QB2SOWQldUM3dU9UASoDSHABpMIoDQBENW7hzgijSAb6CTQHJAaIpAFgYKUE0CwADIwUInQcshB4SO8XkTx2AdESsz1QHIAHHcoMCIKSlGBAUANEN3BCKqwHru6eTrzl7/TV6XeCqCeIBYARPCaQPggOCWAAcwscCwQlBHIAx4VcebtDv8/vFq6gguCAYyeKvPNw8+aHE2LHvfr5JMpMuxgFDwscK2xkhbuAozEaS+D4jnRr2Z4S4gaMIG0nip4wYEHxSkWlRfG4IIfXAtCo+J4Riu6Dc4nOeh28qMrlGvxTxbQjcLaooADFmtzGCIxVhXWBKtXwt52V09Od1gd4PyBxJliLGRv/94xUAAPz68jH5xa/uHAAAwNJ8w/kan6UKyhJFVgfkFL//ud15cAVlXqApKHOYVkd/bBdglyeiAyit+4nRDWkK0hQkM/2kTEOumHdWkfgluK5N9IUVenxSB7g2qOYW/+728pmYKY7nbkddA9wMHZQbhC0eVcTQ45OmICxJSop6CtB/eXd5bRPubi9heW0zy/FiAFBnd5wRKp5k8cW2oa6CiS2kocdXBcB3340tFlW80ONDz589BUlyQqrjq01B3fKvlK4EsyzdVA3QpQghdSB3pDjvbA6QkoZypp+kAEJH0/n2EZxvH6FfW4prs9YAigv2Lg4nQVAgSRj9AACzb29fOm/Kc38fCuD5DQ7q0jRG4A6WL4CUX2VK7gD74qi1YO/i0Cnw2N9Si1/URGxpvgH3j1ewunOAdgJWaKmpJ2sNGBtlsbuisffP0S6jAXDfMXOlopgQ+u8bO/WwbM6NvQQ9BKFfE7hA9N+r/xmpRr7YnXGui7fd4AvCPnYo5+eepY+2oUNWiukKV4vaD0yRHgKWctRTNJsEEGs+gIXgAkGd7KUc9RS9RN0P2Do+gevF7/0ddX0RMTBc7eX15/3Fb/tidoCgHBDTBa5uIcaWxv8A4jUbVJ3mOUd7CtFd79+H0Z1LlueGYh3A5QJbeAmbd21ncFybyM25/RNc3z0Vs3PaPpeU2zRJAEKei2CLLzFCIPhmB1IK8pkXlCD8VFqiXCMVADkF+T69vLQvavi6gVo/vGoAJhWVLD4FQmhjwlKE7ZOrQXwMBI5i7Q0A80DT0sUfuw6uNbIgB4w9Y7kW8W0I3A/2JndBpUyupE/aWGtAzf9sM/Z1m1hWrTW4r08352YO1ja09tGPKcjqgBYdoJERQGvphzsNqQM0BSkADQWgADQUgALQUAAKgBzdkqxr21+t0V2viPsBGgqgbQCtpSGu9AMA8A9gQXVgczSmjAAAAABJRU5ErkJggg==" },
+        clara: { name: "Clara", gender: "f", parents: ["arthur", "rose"], stepParents: [], spouse: null, photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEPElEQVR42u2dv04cMRDG51bbBQkkCijSHE0KKGmRIvIS8Bo0aZAQUuq8BrwEERItZagi3TVIIUUkUEJ3UtKwkrW3f2bssWfsnakQ3O56v5+/GdvrW2arn3/+gfJYfvwCpUYFFgZgLOa35wbAYuIASnWBOUA4ZjmMgkoePRUNIAcokwOgDUZ2ACiiYQu3JIgsHeAr2BgQCRCTAoCFkRLEZAFgYKQAYfOAN6G7xE4x+TMHIB0R65rmACTgWG4wAIS0FAOCASC6gRtCdjVg7/Bk9DM3GwfR6wJXTVAPACN4SiAuCA4IagFwCB8LBCcEdQCGhN9+fUSf5/e791FBcEFQBaAtPkVwKpBQCFw1QQWAmMLHBMEBodIk/vbrY1Txu67x6e930Rl5pUn8lBEDgs8coZqi+NwQQiZq1VTF54QQkooqLTefezt8U1El1fu1iN+GwJWKVAKIMbuNERypCOuCKlfLl9Kuynq/rAvseYBwJFmKGOr9L6slAAD8+vY1+c3vHJ8BAMBmPe/9jM9SBWWJQtQBkuK7123awRWUeYGlIOGoptr7Y7sAuzwRHUBuo58YoyFLQZaCdKaflGmoL+rGKhq/BNcME31hhR6f1AF9G1SlxX9+elgTM8Xx3MPRvg5edR0kDaItHlXE0OOTpiAsSUqK4gK4tbsPz08PsLW7L3K8GgCcovqIKHl8sRMxzKgE+3vu44sC4Lvvpi0WVbzQ40Pbz56CNDkh1fHFpqBm+VfLqASzLD2pGmBLEUrqgHSkaLeYA7SkIcn0kxRAaG+6OrqEq6NL9Gdzca1oDaC44PTuYhQEBZKG3g8AMPvx4XPvQ3nu70MBrD/goC5NYwRuYPkCSPlVpuQOaN8ctRac3l30Cjz0t9TiZzUR26zn8LJaws7xGdoJWKG1ph7RGjDUy2KPiobOLzFcRgPgfmLWl4piQnDPGzv1sGzOjb0E3QXBrQlcINxzuddI1fOHdBSvATcbB2sjo6YmuL029JlwX86XnqXXVFvFcEUjggvChUAF0eWclL2ekq5rjH1S7Zhou6ERrQsEdbIn1evHOqyq5wHz23NYvP3s7qhzRcTs3ekbXi7ur5PVN5aZcOxZ8ZBdY2xpdAHEGmxQdaole3sK0fvO78Jo2iLy3lCsA7hc0BZew+bdtjM47k3l5ly3gXuHJ2p2TrfbknKbJglAyHsR2uJrjBAIvtmhDu3RYxfLQfguCIv7a3RtCHEMOQX5vr08ty9q+LqBWj+8agAmFeUsPgVC6MCEpQi3G1eC+BgIHMXaGwDmhaa5iz90H1zvjAtywNA7lksRvw2B+8XepIlYTpMr7ZM21hpQ8j/bjH3fVSyrlhrc92ebc4WDdRhaeu/HFGRzwBQdYCEIYGrphzsNmQMsBRkACwNgACwMgAGwMAAGgBzNkmzftr9So7lfFc8DLAzAtAFMLQ1xpR8AgP8iKGGCRl5YVgAAAABJRU5ErkJggg==" },
+        mark: { name: "Mark", gender: "m", parents: ["arthur", "rose"], stepParents: [], spouse: "dina", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD2ElEQVR42u2dv2tUQRDH5x4BOwkImsLq0MYE7DUiWItcZ2khpJCrxMI/wUKs5IqAf0C6FNaKIPYBz0axShENQrjOJrHQJ8/n+zGzO7M7uztTXm5v3/t+dr47u/duM3n7+fQMlMfOsx+Qa1RgYQDGYvfpBQNgUTiAXLPAMiByTFKognKunrIGkAKU4gBog5EcAIpo2Ik7JogkM8BVsDEgMUAUBQALIySIYgFgYIQAYeuAP0J3iR1i8WcZgMwIqT4tA5CApbLBABBsSQKCASBmAzcEAxAZggFwtCQuCElVQQ/u3UK/99yN/SBVkm91pB4ARfSQMLggqATAIbo0jLYFuUKoShIfAODnh5mqiVlNBkgLL5UNvlZUlSo+Vzb4VkZVqeJzW5IrhKpk8bkg+FRBVeniS0CgZIGthCOHAWDerqBmQRQA2uxHakK2DEggCwxA5Ii+Ep5tbwEAwLc3L4L3fenOYwAAuHj3nehaYKhMrUoVv9nv99e3xWzILMjKUJ2jXzoLsNsTlgEBqiGzILMgnfYT0ob6Yq1OFY0/gqvLRFdYvu2DZkDfA6rcvojtoxbv5Gj5n5gh2odaFVc+IkkI3yUeVUTf9kEtCCsgxaK4AK5vbMLJ0RLWNzajtFcDgFNUFxFjts92IYapSrCvc7cvHkCXWFTxfNursyBNmRCqfbYZUG//aqlKpLalbSvCtiIs1ALQYkMx7Sf6JHzl2u8a/eb81eh75weHAADw8vpl1Hsx72tew8osaDhqQecHh39hdAnf9zetMbn68Lj3S3nOn+J0xfmvj8htMAJjR38zVtMF+/1h9ItqQavpggyhmQkcwkuJn8VCjHuUWxWkbPRp6B8NIOfDUyWC5eHcUFvQsUZhqH7VPhkXE0Js63ECIG1Dq+lCXJgQfbD+QibGN2FSAsUY9WP6qSpD/x05ewAA8GTnvvfnPt/dUzGwyCvhEKvivnStH95qR713MxRfPi07X99//1E8y6k6rekY7cOiY8TFRPPzmzDqa4lybig2A7iyoC08RnTpaGcGx72pfDi3eYGz7S0V4nddS8hFJwmAz7kIbfE1hg8EV3cgWVDXhY11loLwY7ZEuUcqALIFuZ5enpL4PtlAnT+c5gCMFaUsPgWCivOC2heXg/gYCByTtTMAzJFdqYs/dB8qzowbOmM5F/HbELgP9iZXQaksrrQv2ljngJz/2ab0fVdSqZprcN+fPRsaOVjL0NxHP2ZCtgwoMQMsIgIozX64bcgywCzIAFgYAANgYQAMgIUBMADkqLdk+x77yzXq+1XxfYCFASgbQGk2xGU/AAC/AACNBvcVcp5jAAAAAElFTkSuQmCC" },
+        hana: { name: "Hana", gender: "f", parents: ["thomas", "olivia"], stepParents: [], spouse: "david", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAENUlEQVR42u2dr29VMRTHz7vZMhLMEsQmwExtmUTPTM5Mz47/YMFMkJcXBIaQ8AcMR6ZBIDHTyAXUDIghSJYQxDISMNykKW3faXvac257jn3rfe330/OjvX3d7O3P339AuD158wFatQHUFMAyOzs+UABqnQNo1QvUA5htNoUqqOXqqWkAU4DSHQBpMLoGIAHEJAG8fPTY+9nTr5+8Ai+rpDhATAZASHQMDFvcEIyaIMQDSBHeB8InrA9GDRCiAVCIj4XgA1EaglgAlOLHQKgNYuhFfPO5Kcm41FaIbkUEIMQkbgUQaVgxS0MQB6BU+Ml5fkkIGoISQxIVBAWQ4Q0UEBQAMwQFUDGhiwVgJkbXZlqJxRgAwM78GYkX5EBgXwmXrnow9nnxnGT2p6yWh97Fp/SEFC8YehefAkJOKBpU/HwIORt1WgUxl6aDzv4yoUgkAOniU4YirBdoCGK2QWc/rxeoBzBblZVwaPZfrd0BAMD3j6+qD35j/wQAALZuV0lXyfbMD5WprB7AKb75vWM/SpSkGoI0Ccuc/aW9ALs9URzA1Kqf2tsTGoJ6DEFSwk/NMOSzFezRbQ4by8RUWLntq3qA6ySYBPFvri//E7NGe+py1DfBB1cjbhC2eLEi5ravGoKwJGNClAlwJ6Nz65u7cHN9CeubuyztxQCIXd1RWq54ksUXW4b6EiY2kea2bwpA6pEPW6xY8XLb5/afPARJ8oRa7ZsNQeP2r5SqBLMt3VUO0K0IIXmA22r0m80DpIQhzvBTFUDubDrfW8D53gL9t1PxWtYcEOMFRxfzpSBiIEmY/QAAs3uv33tfyucevXaZ/YIjdmsaI/AIKxUA1ezH6FfdA+zBxeaCo4u5V+DQZ7XFn9RCbOt2Fa7W7mBj/wTtCVihpYYe1hwQmmWlq6LQ8znKZTQA6jdmvlBUEoL53NKhh+RwbuktaBcEMydQgTCfZX5HrZkv9mScb/C2N6SCsNu6Yj73Kj1YhrpcqaRX+EpU0zBJ2gWs5qyP0WwpgFLrASwEH4jYxV7NWR+jl6j3AWfHBwD/Om+eqDNFxMDwlZehS/zEhqDSXuCrFk63DwEA4MGvb9nf8eP+QwAAePHlXfFiI1anFdbZ7hHdJd5oGCB2G9fzTRhjX1juDcV6AJUX2MK7RK9ttmdQjE3k4Vyzg6fbhyLEd/Wl5jHNKAA59yLY4ku0HAip0SEqBKWsC6Yg/LKwFHvPaNGfKMU8fKri53hDbP5IygGYUDRl8WMgiLgvyO5cC+JjILBe2oe5smvq4ofGQbVHluUBoTuWWxHfhkB9sXd0FTSVxZX0RRtpDmj5n22WHvdQylVbNerx6eFcZiMtQ1uf/ZiErB7QoweoMQLoLfxQhyH1AA1BCkBNASgANQWgANQUgAKItnFL1nfsr1UbxyvifYCaAugbQG9hiCr8AAD8BYrXWHxGZlSoAAAAAElFTkSuQmCC" },
+        david: { name: "David", gender: "m", parents: ["arthur", "rose"], stepParents: [], spouse: "hana", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD9UlEQVR42u2dsU4cMRCGfdb10EGVLgVCPAJRhFKnoKPPE6CkOiSExFVEafIQdERKjdKgvEAQoqBMAx08QJQUFyub43Z3xp7xjO0ZiQbw7e7/+Z8Ze5dl8vn7r99OeZzNvrpawzsLAzAWH+ZvDYBF4wBqdYE5QDgmJXRBNXdPVQMoAUpzALTBKA4ARjRo4ZYEUaQDYgUbAyIBoikAUBg5QTQLAAIjBwhbB/wVepXYORZ/5gCgI7iOaQ4AAuZygwFApCUOCAYA6QZqCAZAGIIBiExJVBCK6oLO3r2C//LG+yxdUmp3pB4ASvSMMKggTKsVvRsPH9lhxELw1Ys/BENBYfaahGcXvwuBAATF6tg3MesZ3ZDaGflmxSdOSbEQfNPiE0FISUW+efEZIGBcYCth4TAAxNsVWBeIAFCXfpgKsjmgABcYAOEQ34w72t9ZuP/bp+zH3tg7dM45t7Y1Z10LDLWpvlXxu8d9up2xpSFLQdaG6pz93C6Abk+YAzJ0Q0Oh54bMyzf4MXeXdONbSkFa0k/ONNTrgGAVNX8E15mVoU18BmtotqeOl3JA3wOq1HkReowg3uP9zTMxc4zPtSr2KSJxCL9KPKyIqeOzpiCogJgURQVwfXPbPd7fuPXN7ajCPTq+FACUosZAkBxf7UIM0pWMfv/u8t9XzHgDAIeAFS91vLoUJLEge/j5I//4FhwQtn+1dCVc29JlOSB1W0DBtkJVNaCVEAOgJQ1Jpp+iHHC+e+LOd0/Av2sOIHbBwdXxKAgMJA2z3znnJi9ef+m9KU/5pzh9EbaAoX06ROAASxoARD/xFIStBQdXx70CD/1M4+xX04aubc3d0+3Mbewdgp0AFVqz+CqLMHdXpG1LGgyA+45ZdzZyidT9XO7ZD9VrMAVh7wNQQQjpCFOctQjfp6P+rYgVNaErXgyIZSdpyPlJNUDCDV0xMbckJcXH6DSF2EfiiYnFMRfHDY+xxNSH04tr9rVMbPpRl4L6QJ9eXP8HIUb8XAtL0pVwjpPvEz1GcCwQ7uuBfO5U02znEL3v87swwrmIvDcU6gAqFywLzy16jDMorg36GV5q1h/t76gQf9W55Gw6UABS3ouwLL7GSIEQmx1QKWjViY0drAThU9tXrCZJKSj27eUliZ/iBmz9iKoBkFRUsvgYCKmNCUkRXj65GsSHQKAo1tEAIK/sKl38oetIyftkDhh6x3It4i9DoH6xN7oLKmVxpX3RRloDav5nm9zX7bmsWmtQX589GyocpG1o7bMfUpDNAS06wEIQQGvphzoNmQMsBRkACwNgACwMgAGwMAAGAB1hS7bvsb9aI1yvivsBFgagbQCtpSGq9OOcc38AIJ4krRyFeokAAAAASUVORK5CYII=" },
+        sarah: { name: "Sarah", gender: "f", parents: [], stepParents: [], spouse: "ryan", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEL0lEQVR42u2dv04cMRDG51bXpQAJIa5IQ30lNQ1teAG6yysgpUbUkdLkAZKOFzhaGmrKq2koLokigSI6JNJkpY1Z747tGc/YO1Mm5/3z/fzN2F7vMvuzfX0F5fH9wy+oNRqwMABjsbreNwAWEwdQqwvMAcIxK2EUVPPoqWoAJUCZHABtMIoDECIatnBLgijSAbGCjQGRADEpAFgYOUFMFgAGRg4QNg/4J3Sf2Dkmf+YApCO4zmkOQALmcoMBCEhLHBAMQKAbqCEUVwOWR6ejv/m0+MZeF6hqgnoAGMFzAumCoICgFgCF8FwgKCGoAzAk/N7zA/o4v9+9ZwVBBUEVAFf8EMFDgaRCoKoJKgBwCs8JggJCo0n8vecHVvH7zvF5+1F0Rt5oEj9ncECImSM0UxSfGkLKRK2ZqviUEFJSUaPl5ku/jthU1Ej1fi3iuxCoUpFKAByzW46gSEVYFzSlWr6W62qs98u6wJ4HCEeWpYih3v/0cg8AAD9uvmS/+YOTcwAA2Jkfen8Ts1QRskQh6gBJ8bvnba+DKkLmBZaChKOZau/ndgF2eYIdQGmjH47RkKUgS0E600/ONOSLeWsVjS/BtcPEWFip7bM6wLdBVVr8x+3mjZg52lMPR30dvOlrJA3CFS9UxNT2WVMQlmRIiqICuLtYwuN2A7uLpUh7NQAoRY0RUbJ9tRMxzKgE++/U7asCELvvxhUrVLzU9qnXT56CNDkhV/tqU1C7/KtlVIJZlp5UDbClCCV1QDpyXLeYA7SkIcn0kxVAam+6Or6Eq+NL9G9Lca1oDQhxwdntxSiIEEgaej8AwOzr0U/vQ3nq96EA3j7gCF2axgjcwooFkPNVpuwOcG8utBac3V54BR76v9ziFzUR25kfwtPLPRycnKOdgBVaa+oRrQFDvYx7VDR0fInhMhoA9RMzXyrihNA9LnfqIdmcy70E3QehWxOoQHSP1T1Hrp6vdmec7+ZdN8SCcNv25XzpWfrgMLTPSpyu8A1Ru4Ep0n3Acvb6EM1GAXDNB7AQfCBCJ3s5e32IXqqeB6yu92EFawD4f0ddV0QMDN/wcnO3ztaRyFIQtwt8owWOLY1dAFxpNVSnuWRvzyG67/hdGO21iHw3FOsAKhe4wmvYvOs6g+LeVG7O7V7g8uhUzc5p91pybtMMApDyXQRXfI2RAiE2O8xTe/TYyUoQvg/C5m6Nrg0pjglOQbFfLy/tRY1YN4TWj6gagElFJYsfAiF1YEJShN2Lq0F8DASKYh0NAPNB09LFH7oPqjWyJAcMfWO5FvFdCNQf9g6aiJU0udI+aSOtATX/sU3u+264rFprUN+fbc4VDtJhaO29H1OQzQFTdICFIICppR/qNGQOsBRkACwMgAGwMAAGwMIAGIDgaJdkfdv+ao32flU8D7AwANMGMLU0RJV+AAD+As8LZasnJxobAAAAAElFTkSuQmCC" },
+        ryan: { name: "Ryan", gender: "m", parents: [], stepParents: [], spouse: "sarah", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD/0lEQVR42u2dv04cMRDGfatrI9HBOyAeAUWiPgldc9I116anRydEkypVnoAG6RqERB1FukcgvANQ8QSQBkeWc94be8aesT1TJudd7/fzN/6zazNZvf75MMLjbvNgWo3BaCiAfTFfzBSARucAWnWBOoA5JjWMgloePTUNoAYo3QGQBqM6ADGiQTtuThBVOiBVsH1AOEB0BQAKoySIbgFAYJQAofOAT6F3iV1i8qcOADoi1z2rAnB/sgD/9v1yVQUE0QBiBM8FxAdBDUEkgJDw548b9DVSQOSEIAqAL1qM4LHXjgWRC4IIADmFzwmCAgI7AFeQnMKP3ZcTAisAK0JJ4UN14IIw9Cy+e//h+ibLsoZIAFLEx0DwW30qhIFLfKmBgVBVCpLS+rH1cSGkuGDQ1o9zAbY/mGrrh9crlHLuNg/JfUDRYeiYA6RCicn5KUNTfR/Ane5UgjwOgaakon2ATTO/v35TWuoAGS5QAMwhZjX05deP4vc+PLswxuBfX+6bC4yNiIZexXfvi5l4YZcoNAX12glzt/7cLoAuT6gDmGbNCqDnFCQl/ZRMQ8GZsLWKxE1wdpiYCgtbvqgDQh+oUudF6D2seG/PT/+JWaJ8qVnxgBEph/C7xIsVEVu+aAqCChiToqgAHhwdm7fnJ3NwdMxSXgwASlFTROQs3+xEDDIqgf47dfnuAewSK1Y8bHlxKUiSE0qVb9YBdvlXyqgk17K0LkXoUoSGWABS0hBn+qnKAbenV+b29Ar8W3UAsQuW2/VeEDGQJLT+0WGou/wwX8xEHO2y3K7/CTwmtIXFHZBPFdlTUGxfsNyugwKP/Z/E1i9mIvZ+uTLD9Y05PLsAT54wrVyK+CI74dyjImlL0mAAud+Yua0xl0judXO3fpKPczEbDzAQbDoyhmY9p6TwIR2rmgf4bkh1hF9WQs5HAeBwQwqIXb8tKX6MTlOIfTi+mJgvZsZ83tfd2hTrBnfrE8dcZt89Rb0PCIE+f9wk7bD0951RH7RBEZMvP79/xIpDWfmQ6Dm2tIY2AuZ6Hsh1p5Jae+59xKGTWWxdWM4NhTqAygW+8BI2b/vOoHg2kR/nuhW8P1mI2Tnv16XkoCMKAOZcBF98iYGBkJodptgWHbN7vIazItyjdKB9Q9HzglJPL6/loA6sG2L7j6Q+AJKKahY/BgJ2YELSCfuVa0F8CASKzjoZAOTIrtrFH3sOqnNEUQ4YO3G8FfF9CNRnSkdNxGqaXEmftJH2AS3/sc3czz3ksmqrQf18+m0oc5AOQ1tv/ZAOWR3QowM0GAH0ln6o05A6QFOQAtBQAApAQwEoAA0FoACiwy7J1nD+P2XY5xXxPkBDAfQNoLc0RJV+jDHmL4HgWbma+5WHAAAAAElFTkSuQmCC" },
+        dina: { name: "Dina", gender: "f", parents: ["george", "mary"], stepParents: [], spouse: "mark", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEOUlEQVR42u2dvWocMRDH55ZzXKQxpLCLFIfBRbgytTH4KWLyAOndBEPAGAyBFOnzAMF5ioBx7fIIIWCuSOEUgWtSGEOSIizIiqQbSSPNrHamMtxpb/f/my9phTz5vXr3B4Tbt7dvoFXrQE0BrLO9k3MFoDZyAK1GgUYAs02G0AW13D01DWAIUEYHQBqMUQOQAGKQAJ7PPno/u16+9Aq8rpPiADEYACHRMTBscUMwaoIQDyBFeB8In7A+GDVAiAZAIT4Wgg9EaQhiAVCKHwOhNohuLOKb100pxqWWQnQpIgAhpnArgEjDilkagjgApdJPzvVLQtAUlJiSqCAogIxooICgAJghKICKBV0sALMwuhbTSkzGAABefHhGEgU5ENhnwqW7Hox9evWFxPtTZsvd2MWnjISUKOjGLj4FhJxU1Kn4+RByFuq0C2JuTTv1/jKpSCQA6eJTpiJsFGgKYrZOvZ83CjQCmK3KTDjk/Teb9wAA8OPz++oPv314DAAAu3cbpLNk2/NDbSprBHCKb/5ufx8lWlJNQVqEZXp/6SjALk8UBzC07qf28oSmoDGmICnpp2Ya8tkUu3Wbw/o2MRVW7viqEeDaCSZB/NXt4j8xa4ynbkd9Dt65BnGDsMWLFTF3fNUUhCUZk6IeAkxf3t3amcPqdgFbO3OW8WIAxM7uKC1XPMnii21DfQUTW0hzxzcFIHXLhy1WrHi543PvnzwFSYqEWuObTUH98q+UrgSzLD2qGqBLEULqALfVuG+2CJCShjjTT1UAud50sX8GF/tn6O8OJWpZa0BMFBxdna4FEQNJgvcDAEy+vn7kfSmfu/XaZfYLjtilaYzAPaxUAFTej9GvegTYDxdbC46uTr0Chz6rLf6gJmK7dxtws3kP24fH6EjACi019bDWgJCXle6KQtfnaJfRAKjfmPlSUUkI5nVLpx6Szbmll6BdEMyaQAXCvJb5G7U8X+zOON/D29GQCsIe68r53LP0YBvqCqWSUeFrUU3DFGkXsJpeH6PZWgCl5gNYCD4QsZO9ml4fo5eo9wF7J+dwffLvb3NHnSkiBoavvQwd4ic2BZWOAl+3MJtfAgDAk1/fs3/j5+OnAACwXBwUbzZidZpyertPdJd4vWGA2GNc1zdh9PfCcm4oNgKoosAW3iV6bbMjg+LZRG7ONW9wNr8UIb7rXmpu04wCkHMugi2+RMuBkJodprkeHXMGp1ThXRCWiwN0bah6XlAM3aGJTxENsfUjqQZgUtGQxY+BIOK8IPvmWhAfA4H10D7MkV1DFz/0HFRrZFkREDpjuRXxbQjUB3tHTcSGNLmSPmkjrQEt/7PN0s/dlQrVVo36+XRzLrORtqGtez+mIGsEjDEC1BgBjC39UKchjQBNQQpATQEoADUFoADUFIACiLZ+Sda37a9V659XxPsANQUwbgBjS0NU6QcA4C8RrFqmhBVUSAAAAABJRU5ErkJggg==" },
+        sam: { name: "Sam", gender: "m", parents: ["mark", "dina"], stepParents: [], spouse: null, photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEAElEQVR42u2dsU4cMRCGfatrkejgHRAFDR0pSMMLUFx7pKXhBU5IqdNQQ0vBC6AUaa6IREOBeIWIdEjUESmSjSzndnfsmfGM7ZkyOd/u/p//Gdt7NrOvP369O+VxcvPgao3OWRiAqbhfHhoAi8YB1OoCc4BwzEoYBdU8eqoaQAlQmgOgDUZxAGJEgxZuSRBFOiBVsCkgEiCaAgCFkRNEswAgMHKAsHnAX6E3iZ1j8mcOADqC65pFATg92Ad/9u38uggIqgHECM4FJARBDUElgCHh7x6f0N+RAoITgioAoWgxgsd+dywILggqAHAKzwmCAoI4AF8QTuHHrisJQRRAL0JO4YfuQQpC17L4/vW3rs5YljVUAtAiPgZC2OtTIXRS4msNDISiUpCW3o+9Hx9Cigs66/04F2Drwdx6P/y+hlLOyc1Dcg3IOgwdc4BWKDE5P2Voau8DhMMAMDkEmpKy1oA+zXz6+MFomQN0uMAACIea1dCf375kv/bO8YVzDv/6cmouMDYi6loV378uZuKFXaKwFNRqEZbu/dwugC5PmAOEZs0GoOUUpCX95ExDgzPh3ioaN8H1w8RUWNj2WR0w9ANV6rwIvUYv3uvL839i5mifa1bcYUTiEH6TeLEiYttnTUFQAWNSFBXA7d099/ry7LZ390TaqwFAKWqKiJLtq52IQUYl0H+nbt88gE1ixYqHba8uBWlyQq721TqgX/7VMirhWpa2pQhbirBQC0BLGpJMP0U54Pbo0t0eXYI/aw4gdsFivZoEEQNJQ+8fHYb6yw/3y0MVR7ss1qt/Ao8J3cOSDshPFcVTUGwtWKxXgwKP/Z/G3q9mIvZ2fu22rs7czvEFePKE6eVaxFdZhLlHRdqWpMEAuN+Y+b2RSyT/e7l7P1SvWff5+zu2kFCH/26WYj0np/CxuqmcB4RuSHVE2FZDzkcByPniPhQrBsSmz+YUP0anyVEQZv8T+iGWf/YT+FubYt3gb32SmMtMXVPV+4Ah0HePT0k7LMN9ZxL1DF2EuW9+SHSOLa1DGwG5ngfyvXNNvZ17H/HQySz9vYicGwp1AJULQuE1bN4OnUHxbCp/nOvf4OnBvpqd8+G95Bx0RAHAnIsQiq8xMBBSs8Mc26Njdo+XcFaEf5QOtDZkPS8o9fTyUg7qwLohtn4k1QBIKipZ/BgI2IEJSREOb64G8SEQKIp1MgDIkV2liz/2HFTniKIcMHbieC3ihxCoz5SOmoiVNLnSPmkjrQE1/7FN7ufuuKxaa1A/n/02VDhIh6G1935IQTYHtOgAC0EAraUf6jRkDrAUZAAsDIABsDAABsDCABiA6OiXZEs4/58y+udV8T7AwgC0DaC1NESVfpxz7jcc+Ve3ueHO7QAAAABJRU5ErkJggg==" },
+        maya: { name: "Maya", gender: "f", parents: ["hana", "david"], stepParents: [], spouse: null, photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEQUlEQVR42u2dv04cMRDG55ztUoBEAUVOCjXPcA1Vqigtr4EUKR2ii3RSXoP2lAdIc3WqiBqiUJAiEhR0QNKw0mZvveexZzxj70wVKfvH+/38jcde3zJ7/v7jLyiPXx8+Qq3hwMIAbIv5amkALCYOoFYXmAOEY1ZCFVRz9VQ1gBKgTA6ANhjFAcCIFjpwS4Io0gGxgm0DIgFiUgBCYeQEMVkAITBygLB5wIvQQ2LnmPyZAwIdwXVPc0AgYC43GABEWuKAYACQbqCGUNwY8Pb9p63HrN0T+7hANSaoBxAieE4gXRAUENQCoBCeCwQlBHUAxoTfe7gJvs6f129YQVBBUAWgLz5GcCyQVAhUY4IKAJzCc4KggOA0ib/3cMMq/tA9Fs+vRGfkTpP4OYMDQswcwU1RfGoIKRM1N1XxKSGkpCKn5eFLb0dsKnJSvV+L+H0IVKlIJQCO2S1HUKSiUBe4Ui1fS7uc9X5ZF9j7AOHIshQx1vvvH68AAOD3ty/ZH37/+BQAAHaaQ+8xMUsVmCUKUQdIit+9b9sOqsDMCywFCYebau/ndkHo8gQ7gNKqH45qyFKQpSCd6SdnGvJF01pF44/g2jIxFlbq+Vkd4NugKi3+3e3lhpg5zqcuR30d3A2dJA2iLx5WxNTzs6agUJKYFPU/wPjl3d2DI7i7vYTdgyOR89UAwM7uKCNVPM3iqy1DfQNm6ECaen5VAGL33fTFwoqXen5q+8lTkCYn5Dq/2hTULv9qqUpClqUnNQbYUoSScUA6crRbzAFa0pBk+skKILU3XSzO4WJxHnxsKa4VHQMwLjhZn20FgYGkofcDAMx+zt95X8pT/x4KYPMFB3ZpOkTgFlYsgJw/ZcrugP7DYceCk/WZV+Cx/8stflETsZ3mEO4fr2D/+DTYCaFCa009omPAWC/jrorGri9RLgcDoH5j5ktFnBC61+VOPSSbc7mXoIcgdMcEKhDda3Xvkavnj+koPgas3dNGZdSOCd1em/pO2JfzpWfpjsNWMRDGUhLWEUPHDvV6LvExOjUh9sm1Y6Lvhla07nYRbFqS7vXb0riq9wHz1RKuX/7d3VHXFTFk746vvLz++jnb+EYyE+aeFY/ZlWNLYxcAV7GB1amR7O05RPddvwujbYvId0NDHUDlgr7wGjbv9p1B8Wyh12iker2mXdNtW1oQ89UymxtQZWjKdxG0iu9zY8rzYeChUtBQw7bdrAThUyumlM/WoBfjYr9eXtoPNWLdgE1dUauhIamoZPExEFILE5Ll6H7jahA/BALFCkE0gJAPmpYu/thzUH0zLskBY99YrkX8PgTqD3ujq6BSJlfaJ22kY0DNf2yT+7kdl1VrDerns825wkFahtbe+0MGZHPAFB1gIQhgaumHOg2ZAywFGQALA2AALAyAAbAwAAYAHe2SrG/bX63RPq+K9wEWBmDaAKaWhqjSDwDAPyjKcqYPrLsHAAAAAElFTkSuQmCC" },
+        leo: { name: "Leo", gender: "m", parents: ["hana", "david"], stepParents: [], spouse: null, photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD+UlEQVR42u2dr1NcMRDHc29uBosqyPO4egyy+hlAVtYxKAyDQTH9JzqAuf+AmRr+gRr8SepwHVQr2sxkXi/vdrOb7CbZVQxcLnnfT3Y3P17C4unXj99OuZ2vr1yrNjgzA7DL7sdbA2DWOYBWvcA8QNgWNYyCWh49NQ2gBijdAdAGozoAGNGgiVsSRJUekCrYLiASILoCAIVREkS3ACAwSoCwecA/obeJXWLyZx4A9IhcdVYFYFydgT+7d7eqAoJqABjBcwGZguCGoBJATPj15oH8HSkgckJQBWAqGkZw7HdjQeSCoAJATuFzguCAIA4gFCSn8HP1SkIQBeBFKCl8rA1SEIaexQ/rf7/cZFnWUAlAi/gUCNNenwphkBJfq1EgVBWCtPR+antCCCleMFjvp3kBNR8srffD2xULOefrq+QcUHQYOucBWqFgYn7K0NT2A4TNAGTyEGhIKpoDfJj5/PGL0TIP0OEFBkDY1KyG/vz+tXjdBycXzjn69uWuucDciGjoVfywXsrEi7pEYSGo1yQs3ftzewF0ecI8QGjWbAB6DkFawk/JMBSdCXtX0XgIzg8TU2FRyxf1gNgLqtxxEVqHF+/t9eU/MUuULzUrHigi5RB+m3hYEanli4YgqICYEMUFcP/wyL29vrj9wyOR8moAcIqaIqJk+WYnYpBRCfT33OW7B7BNLKx41PLqQpAmTyhVvlkP8Mu/WkYluZalbSnCliLM1ALQEoYkw09VHvB4fOMej2/AnzUPYPaC0+frnSAwkDT0fuecW3z49im6Kc99Hmqb+SVg6JARIrCHJQ0Aop94CMLmgtPn66jAc3/T2PvVTMT27lbu/XLjDk4uwJ4AFVqz+CqTcO5RkbYlaTCA3DtmYW/MJVL4vbl7P8vLuZSDBxQIPhxhkrMW4WM6qs4BsZwQikfdE9YS80k5QMIbQjExW5KS4mN0WkLcR+KNifvx1rnx78/h0SZsfgiPPkns6u2qU1UIioFebx6STlhOz52VmFiyzoRLND4meo4jrbGDgLmeB/K9S029Pfc54tjNLL4tIveGQj2Aywumwms4vD31DI5nU/lybtjAcXWm5uT8tC0lBx0oAJR7EabiazQKhNTogApB2xqGOT1ey10R2OEr5T45dAhKvb28JvEp3oDNH0k5ABKKahYfA4E6MGFJwtPGtSA+BAJHsk4GALmyq3bx556D6x5RkgfM3TjeivhTCNx3SqNHQbVMrrRP2lhzQMv/bDP3cw+5XLVV434+ezdU2FiHoa33fkhCNg/o0QPMBAH0Fn64w5B5gIUgA2BmAAyAmQEwAGYGwACgzS/J1nD/P6f551WxH2BmAPoG0FsY4go/zjn3B/nqRRsIVXczAAAAAElFTkSuQmCC" },
+        adam: { name: "Adam", gender: "m", parents: ["david", "sarah"], stepParents: [], spouse: "chloe", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD+ElEQVR42u2dvU4cMRDH51b3AHRAkTIVSCgPcBJCuYguXRCvgVJch+hSIF4DKU+AdChCokgZgY6KEkWBjidI0mTFZtmPGXvGHtszEg2c9+P/83889u6Zyffb339AeXz5/AtyjQosDMBYLE43DYBF4QBydYE5IHJMUqiCcq6esgaQApTiAGiDkRwAimjYgTsmiCQd4CrYGJAYIIoCgIUREkSxADAwQoCwecA/obvEDjH5MwcgHSF1TnMAErCUGwwAIS1JQDAARDdwQzAAkSEYAMeUxAUhqSro4GCG/uy7N1+DVEm+1ZF6ABTRQ8LggqASAIfo0jDaKcgVQlWS+AAAPx4+qRqY1ThAWngpN/imoqpU8bnc4FsZVaWKz52SXCFUJYvPBcGnCqpKF18CAsUFNhOOHAaAebmC6oIoALSlH6kB2RyQgAsMQOSIPhPen28DAMDTt7Pg517fOwIAgN2dpehcYKhMrUoVv3neq5u5WBqyFGRlqM7eL+0C7PKEOSBANTQUUzVX/PY9vc39JV/7klKQlvQTMg31OqC2ipovwTV6ZV0mvoI11Nt928dyQN8Lqtx5EXuOWrznx7tXYoZoH2pWXPmIJCF8l3hUEX3bB01BWAEpKYoL4NrGFjw/3sHaxpbTwD3aPhUAnKK6QIjZPtuJGKYqGf39/eXLj0t7A4CHQBXPt726FBRjQvb0cBu+fQkOqJd/tVQlUsvSaTnAd1lAwbJCVmNAKRENgJY0FDP9JOWA89kJnM9O0J81BzC74PD6eBQEBZKG3g8AMPn44WfvQ3nOr+L0Rb0EjK3TMQLXsGIDwOgXPQVRx4LD6+NegYf+prH3qylDd3eWcHUzh/W9I7QTsEJrFl/lICxdFWlbkkYDkH5i1uyNUiI1jyvd+7F6DaYg6nMALgh1OqIMzlqE79NR/1JEx5jQFM8FRNtJGnK+1xgQww1NMSmPJGOKT9FpirFPjDcmFqebsIAVALy8xuIyPlwsV+JzGdf0oy4F9YG+WK7+g+AifqiJJetMOMTF94nuIjgViPT9YI471dTbJUTvO34TRn0tUfYNxTqAywVt4aVFd3EGx71hj1HF6vX7820V4nddS8iigwTAZ1+EtvgawweCa3YgpaCuCxs7WQrC+5avPnsHkVOQ6+7lKYnv4wbq+OE0BmBSUcriUyCo2C+ofXE5iI+BwDFYOwPAbNmVuvhD96Fiz7ihPZZzEb8NgXtjb3IVlMrkSvukjXUMyPmfbUrfdyVl1VyD+/7s3dDIwVqG5t77MQOyOaBEB1hEBFBa+uFOQ+YAS0EGwMIAGAALA2AALAyAASBHvSTb99pfrlHfr4rnARYGoGwApaUhrvQDAPAXRNgyRZnDXt8AAAAASUVORK5CYII=" },
+        alex: { name: "Alex", gender: "m", parents: ["david", "sarah"], stepParents: [], spouse: "nora", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD1klEQVR42u2dv24UMRDG51ZXo5NSkCIlNES6PAAFAlFRUiDRU54SKTXpqCMRXQkFBaKjpELwDAk6mlCmSAqkewCkUBCjY9k/Y3vGM7Znyst6d/39/M2OfXvO5Ojbr2tQHq/PfkKp0YCFARiLg/mWAbCoHECpLjAHCMckhyqo5OqpaAA5QKkOgDYY2QHwEQ374JYEkaUDQgUbAyIBoioAWBgpQVQLAAMjBQibB9wI3SV2ismfOQDpCK5rmgOQgLncYAA80hIHBAPg6QZqCAZAGIIBCExJVBCyqoLePXuAPnb98mOSKim2OlIPwEf0lDCoIKgEQCE6N4x2CgqF0NQkPgDA7NVTVQ9mNQ7gFp7LDbGpqKlVfCo3xFZGTa3iU6ekUAhNzeJTQYipgpraxeeA4OMCmwkLhwEgXq7wdYEIAG3ph+uBbA7IwAUGQDjEZ8Inj+cAAHD15Tj5tW8/OgQAgOvjr6xzgaEytalV/M3rTg4fsqUhS0FWhuoc/dwuwC5PmAMSVEOWgiwF6Uw/KdNQX0ydVTT+CM6ViaGwYtsndUDfC6rUeRF7DSfe+nL1n5gp2qeaFTcxInEI3yWer4ix7ZOmIKyAPimKCuBsexfWlyuYbe+KtFcDgFLUEBEl2xc7EcNUJdjPqdtXD6BLLF/xYturS0GanJCqfbEOcMu/WqoSrmVpW4qwpQgLtQC0pCHJ9CP+EL5z70+Nfn/xdvTYxekFAAAs93ZQx2KO27yHc0tBw+EEXZxe/IXRJXzf37TG5Nb7q94v5Sl/itMVd98svNtgBMaO/s04f7Ek7x9GP1EHhHR6ubfTK/DQ31KLX8REjHqUWxWkbPRpuD4aQMmbp3IEycu5qZagpUZhquuqfTNOEoJ06gl6CB/Mt1hd4UQJKU81CU/6CxmJb8K4RJIY9WP6qSpD/xk5Jx8AAODT/vPo8z65OZf0wPKeCaeYFffZ1b281Q63djMUP76vOj/f/3zG7nJfnaYqRvuI6BhxMbF5/k0Y7l5E9g3FOoDKBW3hMaJzR9sZFH3DnmMqNeo1CN++FweCu9oLngfE7IugVfw+N8b0zweeVwrqurGxi+Ug/Fha8umjLwDvmXDo7uU5iR/jBt/UFbQUgUlFOYvvA0HFfkHtmytBfAwEihXiYACYLbtyF3+oHyr2jBvaY7kU8dsQqDf29q6CcplcaZ+0kT4DSv5nm9z9brisWmpQ98/eDRUO0jK09NGPeSCbA2p0gIUggNrSD3UaMgdYCjIAFgbAAFgYAANgYQAMgHe4Jdm+1/5KDddfFd8HWBiAugHUloao0g8AwG9JhxX/j/ZlnAAAAABJRU5ErkJggg==" },
+        emma: { name: "Emma", gender: "f", parents: ["david", "sarah"], stepParents: [], spouse: "omar", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAENElEQVR42u2dMWtVMRTHz7u80sGlINgOTh0EeZPD2yxIV3EVCn4J+wVKv4B+CaHwVnGVQrs5KEhx6+RQBaFLh1JQB7lwiUneSXKSc5KcM7ZN3s3/d87JSW5eOrv58vsPCLdPLy+gVRtATQGss+VqoQDUOgfQahRoBDDbrIYqqOXqqWkANUDpDoA0GF0DkACiSgBPnz1x/u789LNT4HWVFAeIagD4RMfAMMX1wSgJQjyAGOFdIFzCumCUACEaAIX4WAguELkhiAVAKX4IhNIghl7En/YbMxnn2grRrQgPhJCJWwEEGlbM3BDEAciVflL6zwlBU1BkSqKCoAASooECggJghqAACk7oYgFMJ0bbZlqOxRgAwOufr0iiIAUC+0o4d9WDsbcP3pF4f8xqeehdfMpIiImCoXfxKSCkpKJBxU+HkLJRp1UQc2k6qPfnSUUiAUgXnzIVYaNAUxCzDer9vFGgEcBsRVbCPu+/3LwDAIAfH98UH/z2/iEAAOzebpCukk3P95WprBHAKf70c8fnyFGSagrSSVim9+eOAuz2RHYAtVU/pbcnNAX1mIKkpJ+Sachlc+zRbQ4by8RYWKnti0aA7SSYBPGvry7+E7NEe+py1OXgg60RNwhTvFARU9sXTUFYkiEpigrg1s4Crq8uYGtnwdJeDABKUWNE5Gzf7EIMU5Vgf07dvikAsUc+TLFCxUttn/r85ClIUiSUat9sChq3f6VUJZht6a7mAN2KEDIPcFuJ52aLAClpiDP9FAWQ6k0ne8dwsneM/ttaopZ1DgiJgoOzo7UgQiBJ8H4AgNnpo6/Ol/KpR69tZr7gCN2axgg8wooFQOX9GP2KR4A5uNC54ODsyCmw73elxa9qIbZ7uwGXm3ewvX+IjgSs0FJTD+sc4POy3FWRr3+OchkNgPqNmSsV5YQw7Td36iE5nJt7C9oGYTonUIGY9jX9jFKeL/ZknGvwZjTEgjDb2nI+9yrdW4baQilnVLhK1KlhJmkbsJJeH6LZWgC51gNYCC4QoYu9kl4fopeo9wHL1QLO4d8Xqacn6qYiYmC4ykvfJX5iU1DuKHBVC4+fvwAAgPs335M/49e9hwAA8O3D++zFRqhOc05vd4luE280DBCzja3/KYzxWVjuDcVGAFUUmMLbRC9tZmRQjA3bx5zL6yUIbz7LCGK5WhSLhqB1QMq9CFLFd0VjyvhC4AWloJh1QQ3Cr0tLofeMZv2KUkjntYqfEg2hqStqKwKTimoWPwSCiPuCzIdrQXwMBNZL+zBXdtUuvm8cVHtkSRHgu2O5FfFNCNQXewdXQbUsrqQv2kjngJb/2WbucQ+5QrVVox6fHs5lNtIytHXvx0zIGgE9RoAaI4De0g91GtII0BSkANQUgAJQUwAKQE0BKIBgG7dkXcf+WrVxvCLeB6gpgL4B9JaGqNIPAMBfCYVW+00fhiYAAAAASUVORK5CYII=" },
+        lily: { name: "Lily", gender: "f", parents: ["sarah", "ryan"], stepParents: [], spouse: null, photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEPklEQVR42u2dwUocQRCGa5u9JaCgoIcc9Ow11yUgPkQ8CXkEX2DxBfIIgichzxACYa+5So568GBCAnrwJkkuO2Rsp2eququ7q7urQBDc2Z35v/6rqnt6x9mf75/+gvD4dfYBag0DGgpgKraX5wpAo3EAtbpAHZA5ZiV0QTV3T1UDKAFKcwCkwSgOAEU0bOHOCaJIB/gKNgUkB4imAGBhpATRLAAMjBQgdB6wFnpI7BSTP3UA0hGxPlMdgAQcyw0KgJCWYkBQAEQ3cEMorgbsHV1Mvubb4mv0usBVE8QDwAieEkgfBAcEsQA4hI8FghOCOABjwm893qLf5/erN1FBcEEwksXferx99kOJsWPfrt4lmUkX44Ah4WOF7YwQN3AUZiNJfJ+RTg37M0LcwFGEjSTxU0YMCD6pyLQoPjeEkHpgWhWfE0KxXVBu8TnPwzcVmVyjX4r4NgTuFlUUgBiz2xjBkYqwLjClWr6W8zI6+vO6QO8HZI4kSxFjo//h6RoAAH58+Zj84ncOTwEAYGO+73yNz1IFZYkiqwNyit//3O48uIIyL9AUlDlMq6M/tguwyxPRAZTW/cTohjQFaQqSmX5SpiFXzDurSPwSXNcm+sIKPT6pA1wbVHOLf3939ULMFMdzt6OuAW6GDsoNwhaPKmLo8UlTEJYkJUU9B+i/vLu5ewD3d1ewuXuQ5XgxAKizO84IFU+y+GLbUFfBxBbS0OOrAuC778YWiype6PGh58+egiQ5IdXx1aagbvlXSleCWZZuqgboUoSQOpA7Upx3NgdISUM5009SAKGj6XJxBpeLM/RrS3Ft1hpAccHxajkJggJJwugHAJj9fP/aeVOe+/tQAC9vcFCXpjECd7B8AaT8KlNyB9gXR60Fx6ulU+Cxv6UWv6iJ2MZ8Hx6ermHn8BTtBKzQUlNP1howNspid0Vj75+jXUYD4L5j5kpFMSH03zd26mHZnBt7CXoIQr8mcIHov1f/M1KNfLE741wXb7vBF4R97FDOzz1LH21Dh6wU0xWuFrUfmCI9BCzlqKdoNgkg1nwAC8EFgjrZSznqKXqJuh+wvTyHm/Xv/R11fRExMFzt5c3nk/VvJ2J2gKAcENMFrm4hxpbG/wDiNRtUneY5R3sK0V3v34fRnUuW54ZiHcDlAlt4CZt3bWdwXJvIzbn9E9w7uhCzc9o+l5TbNEkAQp6LYIsvMUIg+GYHUgrymReUIPxUWqJcIxUAOQX5Pr28tC9q+LqBWj+8agAmFZUsPgVCaGPCUoTtk6tBfAwEjmLtDQDzQNPSxR+7Dq41siAHjD1juRbxbQjcD/Ymd0GlTK6kT9pYa0DN/2wz9nWbWFatNbivTzfnZg7WNrT20Y8pyOqAFh2gkRFAa+mHOw2pAzQFKQANBaAANBSAAtBQAAqAHN2SrGvbX63RXa+I+wEaCqBtAK2lIa70AwDwD7N7fAX/oefoAAAAAElFTkSuQmCC" },
+        zack: { name: "Zack", gender: "m", parents: ["ryan"], stepParents: ["sarah"], spouse: null, photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEC0lEQVR42u2dv04cMRDGfatrI9GBFEEegCYVHQ1SXmEl2kjpEWyP6I+IF0iaFEj3Ckg0dFRpKCKlgoZ0tKmSIrG0Muu9sWfsGdszVaScd73fz9/4z67N4sfvL3+M8FitT0yt0RkNBbAphv5KAWg0DqBWF6gDmGNRwiio5tFT1QBKgNIcAGkwigMQIhq04+YEUaQDYgXbBIQDRFMAoDBygmgWAARGDhA6D/gv9JTYOSZ/6gCgI1LdsygAB3uX4N/2q6ciIIgGECJ4KiAuCGoIIgH4hL9/PENfIwZESgiiALiihQgeeu1QEKkgiACQUviUICggsAMYC5JS+Ln7ckJgBWBFyCm8rw5cELqWxR/ffz3sJlnWEAlAivgYCG6rj4XQcYkvNTAQikpBUlo/tj5jCDEu6LT141yA7Q+W2vrh9fKlnNX6JLoPyDoMnXOAVCghOT9maKrvA5hDASRyCDQlZe0DbJr58P6r0lIHyHCBAmAOlmHozfePr0ZG736+zV6P7aNTYwz+9eWmkdHciIjVAVb8X7efWe5v74uZeGGXKDQFtdoJc7f+1C6ALk+oA5hmzQqg5RQkJf3kTEPeYai1isRNcHaYGAsLWz6rA3wfqFLnReg9rHgvzw+vxMxRPtesuMOIlEL4KfFCRcSWFzcTDn3hQAVwa2ffvDw/mK2dfZbyopYiuPZRYcWTLL7YYaivw4R2pNjyzQOYEitUPGx5cSlIkhNyla/WAXb5V8qoJMeytC5FqAM0RAGQkoY4009RDrg+vDDXhxfg36oDiF1wfHe+EUQIJAmt3xhjFp++vfF+mki9H2oq7BIwdMgIEdjC4gYA0Y89BYX2Bcd3516B5/5PYusXMxHrV09mPeya7aNTsBOgQksWX2QnnHpUJG1JGgwg9RuzcWtMJdL4uqlbP8nHuZiNBxgINh2FdM5ShPfpWNQ8wHVDrCPcshJyPgoAhxtiQEz9Nqf4ITotIfbh+GJi6K/M0P/793hrU6gbxlufON7qbbqnqPcBPtD3j2dROyzdfWc5JpakM+EclfeJnmJLq28jYKrngVx3Kam1p95H7DuZxdaF5dxQqAOoXOAKL2HztusMimcT+XHuuIIHe5dids67dck56AgCgDkXwRVfYmAgxGaHJbZFh+weL+GsiPFROtC+Iet5QbGnl5dyUAfWDaH9R1QfAElFJYsfAgE7MCHphN3K1SA+BAJFZx0NAHJkV+nizz0H1TmiKAfMnThei/guBOozpYMmYiVNrqRP2kj7gJr/2Gbq5+5SWbXWoH4+/TaUOUiHobW3fkiHrA5o0QEajABaSz/UaUgdoClIAWgoAAWgoQAUgIYCUADBYZdkSzj/nzLs84p4H6ChANoG0Foaoko/xhjzFwq7UsOhDhvjAAAAAElFTkSuQmCC" },
+        chloe: { name: "Chloe", gender: "f", parents: ["henry", "grace"], stepParents: [], spouse: "adam", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEKklEQVR42u2dr08dQRDHh8tzFZAgQNQQJKmpx6AqSNFo/gNcFUHh6iuq0W2qa/CtaJAEg6BJm4BAlaQV9JLLcntvZndmZ3ZvRrZv73a/n50fu7d3rPz5fvsXjNv9u0/QqnXg5gCW2erZgQNwmzmAVr3APUDZVmqoglqunpoGUAOU2QGwBqM6ABTRsIlbE0SVHpAq2DIgGiBmBQALoySI2QLAwCgBwtcB/4UeE7vE4s89AOkRUvd0D0AClvIGB0AISxIQHADRG7ghVJcDtvePlv7m26u34nmBKyeYB4ARvCSQIQgOCGYBcAgvBYITgjkAU8KvP9ygr/P7xUtREFwQTAEIxacITgWSC4ErJ5gAICm8JAgOCJ0l8dcfbkTFH7vH6x+fVVfknSXxS5oEhJQ1QjdH8bkh5CzUurmKzwkhJxR1VgZfez9SQ1GnNfutiB9C4ApFJgFIrG4ljCMUYb2gq9XlW+lX57Nf1wv8eYCyFdmKmJr994/XAADw8+v74oPf2Dt+mqmLrehvUrYqKFsUqh6gKf7wvn0/2MZFWBd4CFK2bq6zX9oLsNsT4gBqq34kqiEPQR6CbIafkmEoZoveVSy+BNeXiamwctsX9YDYAVVt8e9uL5+JWaI9dzkam+DdWCNtEKF4VBFz2xcNQViSlBDFBXBtcwfubi9hbXNHpb0ZAJyipoio2b7ZhRimKsH+O3f7pgCknrsJxaKKl9s+t//sIciSJ5Rq32wI6rd/rVQlmG3pWeUA34owkge0rUS/1TzAShjSDD9FAeTOpvPdUzjfPUX/thavVc0BFC84vDhZCoICycLsBwBY+fXmQ/ShPPf7UADPH3BQt6YxAvewUgGUfJWpuAeEg6PmgsOLk6jAU/9XWvyqFmKriy24f7yGjb1jtCdghbYaelRzwNQsk66Kpq6vUS6jAXA/MYuFIkkIw+tKhx6Ww7nSW9BjEIY5gQvE8FrDe5Sa+WZPxsUGH3pDKoiw7VjM116lT5ahY64k6RWxEnVomCQ9BqzkrKdothSA1HoACyEGgrrYKznrKXqZeh6wenYAV/DU+eGJuqGIGBix8vLqy8diE4ktBEl7QaxakDjSOAQgFVapOi00Z3sJ0WPXH8Lo+6Ly3VCsB3B5QSi8hcO7oWdwjM3k4dxhB7f3j8ycnA77UvKYJglAzncRQvEtWg6E1OhACkEp64IahM+tmHLWSuQQlPr18tpe1Ej1Bmr+SMoBmFBUs/gUCLmFCUsSDjvXgvgYCBzJOhkA5oOmtYs/NQ6uPbIsD5j6xnIr4ocQuD/sTa6CallcWV+0seaAlv/YpvS4OylXbdW4x+eHc5WNtQxtffZjErJ7wBw9wE0RwNzCD3cYcg/wEOQA3ByAA3BzAA7AzQE4ALL1W7KxY3+tWj9eE88D3BzAvAHMLQxxhR8AgH/yPm/nDVppZQAAAABJRU5ErkJggg==" },
+        nora: { name: "Nora", gender: "f", parents: ["robert", "susan"], stepParents: [], spouse: "alex", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAENElEQVR42u2dv09VMRTHDzePQOJC4gCDEyuToyYMkLDJQlww/hWMLITFxcQ/QxbjghuJDCQ6OuEmkwMOJiwaCYk6mJs0te07bU97zm3PGXn0vnu/n/OrvaUsfPn8+w8It7cvfkGrNoCaAphne4fLCkCtcwCtRoFGALMtTKELarl7ahrAFKB0B0AajK4BSAAxSQBPHz/0fvbmwyevwPM6KQ4QkwEQEh0DwxY3BKMmCPEAUoT3gfAJ64NRA4RoABTiYyH4QJSGIBYApfgxEGqDGHoR37xuSjEutRSiSxEBCDGFWwFEGlbM0hDEASiVfnKuXxKCpqDElEQFQQFkRAMFBAXADEEBVCzoYgGYhdG1mFZiMgYA8PrdI5IoyIHAPhMu3fVg7NmTjyTenzJbHnoXnzISUqJg6F18Cgg5qWhQ8fMh5CzUaRfE3JoO6v1lUpFIANLFp0xF2CjQFMRsg3o/bxRoBDBblZlwyPuvlu4AAODb+1fVH351+wAAANZvF0lnybbnh9pU1gjgFN/83vE+SrSkmoK0CMv0/tJRgF2eKA5gat1P7eUJTUE9piAp6admGvLZDLt1m8PGNjEVVu74qhHg2gkmQfyb68v/xKwxnrod9Tn44BrEDcIWL1bE3PFVUxCWZEyKogK4srYBN9eXsLK2wTJeDABKUVNE5Bzf7EQM05Vgf049vikAqVs+bLFixcsdn3v/5ClIUiTUGt9sChqXf6V0JZhl6a5qgC5FCKkD3FbjvtkiQEoa4kw/VQHketPJ5jGcbB6jf3cqUctaA2KiYP/iaC6IGEgSvB8AYOHl85/el/K5W69dZr/giF2axgg8wkoFQOX9GP2qR4D9cLG1YP/iyCtw6LPa4k9qIrZ+uwhXS3ewun2AjgSs0FJTD2sNCHlZ6a4odH2OdhkNgPqNmS8VlYRgXrd06iHZnFt6CdoFwawJVCDMa5nfUcvzxe6M8z28HQ2pIOyxrpzPPUsPtqGuUCoZFb4W1TRMkXYBq+n1MZrNBVBqPoCF4AMRO9mr6fUxeol6H7B3uAx7h//+kNrcUWeKiIHhay9Dh/iJTUGlo8DXLWzt7AIAwP0fX7O/4/u9BwAAcH52WrzZiNVpxuntPtFd4o2GAWKPcV3fhDHeC8u5odgIoIoCW3iX6LXNjgyKZxO5Ode8wa2dXRHiu+6l5jbNKAA55yLY4ku0HAip2WGW69ExZ3BKFd4F4fzsFF0bqp4XFEN3auJTRENs/UiqAZhUNGXxYyCIOC/IvrkWxMdAYD20D3Nk19TFDz0H1RpZVgSEzlhuRXwbAvXB3lETsSlNrqRP2khrQMv/bLP0cw+lQrVVo34+3ZzLbKRtaOvejynIGgE9RoAaI4De0g91GtII0BSkANQUgAJQUwAKQE0BKIBoG5dkfdv+WrXxeUW8D1BTAH0D6C0NUaUfAIC/hyNVuIPeCP8AAAAASUVORK5CYII=" },
+        omar: { name: "Omar", gender: "m", parents: ["tariq", "layla"], stepParents: [], spouse: "emma", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD1klEQVR42u2dr28UQRTH322qyTkq6jhFm9QhwCGQIEkq0CWcIISEJigECYIQRBMwGAQESR0IJJomHKrnKlrXwB9QxLFkWfbHm5k3M29mvk81dzu3u9/PfN+8mdubTt7/+nZOyuPu14+Ua1SEAICxeHX1FgAgCgeQqwvggMgxSaEKyrl6yhpAClCKA6ANRnIATETjDtwxQSTpAFvBxoDEAFEUAC6MkCCKBcCBEQIE5gF/hO4SO8TkDw5gOsLXOeEAJmBfbgAAg7TkAwIAGLpBGgIARIYAAJYpSQpCUlXQoyv32Mf+fHkjSJXkWh2pB2AiekgYUhBUApAQ3TeMdgqyhVCVJD4R0YX7n1UNzGoc4Ft4X25wTUVVqeJLucG1MqpKFV86JdlCqEoWXwqCSxVUlS6+DwgmLsBMOHIAgPByhakLogDQln58DchwQAIuAIDIEX0mvDvbISKi0y8vgp/74vUHKxHe3vY6FxgqU6tSxW+e9/zOB29pCCkIZajO3u/bBdzlCTggQDWEFIQUpDP9hExDfbFWW0Xjj+DqMtEWlmv7oA7oe0BVOi9yz1GLd3ay+E/MEO1DzYorF5F8CN8lnqmIru2DpiCugCYpSgrgdH2Tzk4WNF3fjNJeDQBJUW1EjNk+24kYpyrhvi7dvngAXWKZiufaXl0K0uSEUO2zdUC9/KulKvG1LI2lCCxFINQC0JKGYqaf6IPw7PKqRr82fzN67PzwmIiI9rc3WMdyjmtewxIpaDhqQeeHx39hdAnf957WmEw/Pen9Ul7ypzhdcenZd+M2HIG5vb8Zy70t8fvj6BfVATY3vb+90Svw0Huhxc9iIibdy1EFKet9Gs7PBpDz5qk+QuTh3FBL0LF6Yajzqn0yLiaE2KnHCoDvNLTc2/IuTIhziP5CJsY3Yb4EitHrx/RTVYb+03MOVn8/v/nU+XMfHjxW0bGMZ8IhZsV9dq0f3mpHvXYzFEc/Fp2vvz56593lpjqtqejtI6JzxOVE8/ObMOpribJvKNcBUi5oC88R3Xe0nSFxbyofzm1e4O5sR4X4XdcSctJpBMBlX4S2+BrDBYJtdjBKQV0XNnayFIQfS0sm92gKwDgF2e5enpL4Lm4wHT+sxgBOKkpZfBMIKvYLal9cDuJzIEgM1tYAOFt2pS7+0H2o2DNuaI/lXMRvQ5De2Nu4CkplcqV90iY6BuT8zzZ933fly6q5hvT94dnQyCFahube+zkDMhxQogMQEQGUln6k0xAcgBQEAAgAAAAEAAAAAgAAwDjqJdm+x/5yjfp+VXwfgACAsgGUloak0g8R0W89wQQa5CqfqgAAAABJRU5ErkJggg==" },
+        toby: { name: "Toby", gender: "m", parents: ["adam", "chloe"], stepParents: [], spouse: null, photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD+0lEQVR42u2dsW4bMQyG5YOHjNmSd4izeSuCAulTeMtoIFtewEgfoFuAjNnyFl28eosz9QXSTpmKTE2H9gpB9d1RIilSEjm2lu/u//STks5SZt9+/Hp3yuPq/s3VGp2zMABT8bA+MgAWjQOo1QXmAOGYlTAKqnn0VDWAEqA0B0AbjOIAxIgGLdySIIp0QKpgU0AkQDQFAAojJ4hmAUBg5ABh84C/Qh8SO8fkzxwAdATXNYsCsDxfgD+7uN4VAUE1gBjBuYCEIKghqAQwJPzuaY/+jhQQnBBUAQhFixE89rtjQXBBUAGAU3hOEBQQxAH4gnAKP3ZdSQiiAHoRcgo/dA9SELqWxfevv79bsixrqASgRXwMhLDXp0LopMTXGhgIRaUgLb0fez8+hBQXdNb7cS7A1oO59X74fQ2lnKv7t+QakHUYOuYArVBicn7K0NTeBwiHAWByCDQlZa0BfZr59PHCaJkDdLjAAAiHmtXQ71+/ZL/2yeWNcw7/+nJqLjA2IupaFd+/LmbihV2isBTUahGW7v3cLoAuT5gDhGbNBqDlFKQl/eRMQ4Mz4d4qGjfB9cPEVFjY9lkdMPQDVeq8CL1GL97ry/N/YuZon2tW3GFE4hD+kHixImLbZ01BUAFjUhQVwOPTM/f68uyOT89E2qsBQClqioiS7audiEFGJdB/p27fPIBDYsWKh22vLgVpckKu9tU6oF/+1TIq4VqWtqUIW4qwUAtASxqSTD9FOeDx4tY9XtyCP2sOIHbBaruZBBEDSUPvHx2G+ssPD+sjFUe7rLabfwKPCd3Dkg7ITxXFU1BsLVhtN4MCj/2fxt6vZiK2uN65/d3SnVzegCdPmF6uRXyVRZh7VKRtSRoMgPuNmd8buUTyv5e790P1mn34/PMdW0iow383S7Gek1P4WN1UzgNCN6Q6ImyrIeejAOR8cR+KFQPi0Gdzih+j0+QoCLP/Cf0Q6z/7CfytTbFu8Lc+Scxlpq6p6n3AEOjd0z5ph2W470yinqGLMPfND4nOsaV1aCMg1/NAvneuqbdz7yMeOpmlvxeRc0OhDqByQSi8hs3boTMonk3lj3P9G1yeL9TsnA/vJeegIwoA5lyEUHyNgYGQmh3m2B4ds3u8hLMi/KN0oLUh63lBqaeXl3JQB9YNsfUjqQZAUlHJ4sdAwA5MSIpweHM1iA+BQFGskwFAjuwqXfyx56A6RxTlgLETx2sRP4RAfaZ01ESspMmV9kkbaQ2o+Y9tcj93x2XVWoP6+ey3ocJBOgytvfdDCrI5oEUHWAgCaC39UKchc4ClIANgYQAMgIUBMAAWBsAAREe/JFvC+f+U0T+vivcBFgagbQCtpSGq9OOcc78Bw/VPxq8aezEAAAAASUVORK5CYII=" },
+        noah: { name: "Noah", gender: "m", parents: ["alex", "nora"], stepParents: [], spouse: null, photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD/UlEQVR42u2dsU4cMRCGfaujp4gEBW+AlJ6ChmtQ6NJdxTtQI52QqPMONOEJkK45mito0vIGV5CO1FeQItnIcm73xp4Zz9ieKZPz7e7/+Z+xvWcz+bH99eGUx+XqydUanbMwAPtiObsyABaNA6jVBeYA4ZiUMAqqefRUNYASoDQHQBuM4gDEiAYt3JIginRAqmD7gEiAaAoAFEZOEM0CgMDIAcLmAX+F3iV2jsmfOQDoCK5rFgVgdnIG/uzBw20REFQDiBGcC0gIghqCSgBDwq82L+jvSAHBCUEVgFC0GMFjvzsWBBcEFQA4hecEQQFBHIAvCKfwY9eVhCAKoBchp/BD9yAFoWtZfP/62+t7lmUNlQC0iI+BEPb6VAidlPhaAwOhqBSkpfdj78eHkOKCzno/zgXYejC13g+/r6GUc7l6Sq4BWYehYw7QCiUm56cMTe19gHAYACaHQFNS1hrQp5mvn78YLXOADhcYAOFQsxr68/lb9msfXdw45/CvL/fNBcZGRF2r4vvXxUy8sEsUloJaLcLSvZ/bBdDlCXOA0KzZALScgrSkn5xpaHAm3FtF4ya4fpiYCgvbPqsDhn6gSp0XodfoxXt/e/1PzBztc82KO4xIHMLvEi9WRGz7rCkIKmBMiqICeHh86t7fXt3h8alIezUAKEVNEVGyfbUTMcioBPrv1O2bB7BLrFjxsO3VpSBNTsjVvloH9Mu/WkYlXMvSthRhSxEWagFoSUOS6acoBzye37nH8zvwZ80BxC6Yrxd7QcRA0tD7R4eh/vLDcnal4miX+XrxT+AxoXtY0gH5qaJ4CoqtBfP1YlDgsf/T2PvVTMQOHm7d9vreHV3cgCdPmF6uRXyVRZh7VKRtSRoMgPuNmd8buUTyv5e790P1mnxafv/AFhLq8N/NUqzn5BQ+VjeV84DQDamOCNtqyPkoADlf3IdixYDY9dmc4sfotHcUhNn/hH6IzZ/r+lubYt3gb32SmMvsu6aq9wFDoFebl6QdluG+M4l6hi7C3Dc/JDrHltahjYBczwP53qmm3s69j3joZJb+XkTODYU6gMoFofAaNm+HzqB4NpU/zvVvcHZypmbnfHgvOQcdUQAw5yKE4msMDITU7DDF9uiY3eMlnBXhH6UDrQ1ZzwtKPb28lIM6sG6IrR9JNQCSikoWPwYCdmBCUoTDm6tBfAgEimKdDAByZFfp4o89B9U5oigHjJ04Xov4IQTqM6WjJmIlTa60T9pIa0DNf2yT+7k7LqvWGtTPZ78NFQ7SYWjtvR9SkM0BLTrAQhBAa+mHOg2ZAywFGQALA2AALAyAAbAwAAYgOvol2RLO/6eM/nlVvA+wMABtA2gtDVGlH+ec+w0tP0nvdAJ74gAAAABJRU5ErkJggg==" },
+        mia: { name: "Mia", gender: "f", parents: ["alex", "nora"], stepParents: [], spouse: null, photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEO0lEQVR42u2dsUokQRCGy2GzDRQ20OBABKPzAYzkwLeQg8t8AaPLxMzoXuBi8S1MjO4BNDoQQQ4vEBRuM8FLHGjGmdmq7qqu6p6qSHRnpuf/+q/q7ukd194e/ryB8Vh+/Q61RgMeDmBVzC/OHYDHxAHU6gJ3gHKslTAKqnn0VDWAEqBMDoA1GMUBoIiGLdyaIIp0QKxgq4BogJgUACyMnCAmCwADIwcInwe8C90ndo7JnzsA6Qipa7oDkICl3OAACGlJAoIDILqBG0JxNWB7/3jlZ253F+J1gasmmAeAETwnkBAEBwSzADiElwLBCcEcgDHhF8sH9Hme5p9EQXBBMAWgKz5FcCqQVAhcNcEEAEnhJUFwQGgsib9YPoiK33eNz7+fVGfkjSXxc4YEhJg5QjNF8bkhpEzUmqmKzwkhJRU1Vm6+9HbEpqJGq/dbEb8LgSsVmQQgMbuVCI5UhHVBU6rla2lX471f1wX+PEA5sixFjPX+l9c7AAD4e/Uj+81vHp4AAMD6bGfwMzFLFZQlClUHaIofXrdtB1dQ5gWegpSjmWrvl3YBdnlCHEBpox+J0ZCnIE9BNtNPzjQ0FLPWKha/BNcOE2NhpR6f1QFDG1S1xX9+vPkgZo7juYejQx286TtIG0RXPKqIqcdnTUFYkpQUxQVwY2sPnh9vYGNrT+V4MwA4RY0RUfP4aidimFEJ9vfcx1cFIHbfTVcsqnipx6e2nz0FWXJCruOrTUHt8q+VUQlmWXpSNcCXIozUAe3I0W41B1hJQ5rpJyuA1N50eXAGlwdn6M+W4lrVGkBxwdH16UoQFEgWej8AwNq/L98GH8pzfx8K4OMDDurSNEbgFlYsgJxfZcrugO7NUWvB0fXpoMBjf8stflETsfXZDry83sHm4QnaCVihraYe1Row1sukR0Vj59cYLqMBcD8xG0pFkhDC80qnHpbNudJL0H0QwprABSI8V3iNXD1/TEf1GnC7u/gwMmprQthrU58JD+V87Vn6jGorCVe0IoQgQghUEH3OydnrKel6hrFPrh0TXTe0ovWBoE72tHr9qg5r6nnA/OIc7t9/DnfUhSJi9u4MDS/vf/3MVt9YZsLSs+Ixu0psaQwBSA02qDrNNHt7DtGHzh/CaNui8t5QrAO4XNAV3sLm3a4zOO7N5ObcsIHb+8dmdk5325JzmyYJQMp7EbriW4wUCLHZgZSC+hq26mIlCJ86Ykp5bQ05BcW+vby0L2rEuoFaP6JqACYVlSw+BULqwISlCHcbV4P4GAgcxToaAOaFpqWLP3YfXO+MS3LA2DuWaxG/C4H7xd7kUVApkyvrkzbWGlDzP9uUvu9Gyqq1Bvf9+eZc5WAdhtbe+zEF2R0wRQd4KAKYWvrhTkPuAE9BDsDDATgADwfgADwcgAMgR7skO7Ttr9Zo79fE8wAPBzBtAFNLQ1zpBwDgP4rIZ5zzbBpJAAAAAElFTkSuQmCC" },
+        ben: { name: "Ben", gender: "m", parents: ["nora"], stepParents: ["alex"], spouse: null, photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAD60lEQVR42u2dv04cMRDGfaurIzp4hyuSFimkuBegoaGOlAegj04n+rwGDQ0vkIaCForr6UI6wguQJpZWznp37JnxjO2ZMjnver+fv/GfXZvV86/3d6c8rndvrtUYnIUBWIrv+w8GwKJzAK26wBwgHKsaRkEtj56aBlADlO4AaINRHYAU0aAdtySIKh2QK9gSEAkQXQGAwigJolsAEBglQNg84J/QU2KXmPyZA4CO4LpnVQA+ftqAf3tx/lAFBNUAUgTnAhKCoIagEkBM+KfHA/oaOSA4IagCEIqWInjqtVNBcEFQAYBTeE4QFBDEAYwF4RR+7r6SEEQBeBFKCh+rgxSEoWfxx/e/vTtlWdZQCUCL+BgIYavPhTBIia81MBCqSkFaWj+2PmMIOS4YrPXjXIDtD9bW+uH1iqWc691bdh9QdBg65wCtUFJyfs7Q1N4HCIcBYHIINCUV7QN8mvmy/Wy0zAE6XGAAhEPNaujvnz+K3/t4e+Wcw7++XJoLzI2Ihl7FH98XM/HCLlFYCuq1E5Zu/dwugC5PmAOEZs0GoOcUpCX9lExD0Zmwt4rGTXB+mJgLC1u+qANiH6hS50XoPbx4ry+H/8QsUb7UrHjAiMQh/JR4qSJiyxdNQVABU1IUFcCjk417fTm4o5ONSHk1AChFzRFRsnyzEzHIqAT679TluwcwJVaqeNjy6lKQJieUKt+sA/zyr5ZRCdeytC1F2FKEhVoAWtKQZPqpygE3Z3t3c7YH/9YcQOyCy/vdIogUSBpav3POrb5++xN9KU+9H2oq/BIwdMgIEdjDkgYA0U88BaX2BZf3u6jAc/+nsfWrmYhdnD+427tTd7y9AjsBKrRm8VV2wtyjIm1L0mAA3G/Mxq2RS6TxdblbP8nHuZiNBxgIPh2ldM5ahI/pWNU8IHRDriPCshpyPgqAhBtyQEz9tqT4KTrNzgNKzgfm7onZ3Dfe+iRR96V7qnofEGs5T4+HLAjhvjOJhkTiAM7Kx0Tn2NIa2wjI9TyQ6641tXbufcSxk1l8XUTODYU6gMoFofAaNm+HzqB4NpUf54Ydq5ad82FdSo72kgBgzkWgGtWUSlGY50tx0BrbolN2j9dwVsT4KB1o31D0vKDc08trOagD64bU/iOrD4CkoprFT4GAHZiQdMJh5VoQHwKBorPOBgA5sqt28eeeg+ocUZQD5k4cb0X8EAL1mdJJE7GaJlfaJ22kfUDLf2yT+7kHLqu2GtTPZ9+GCgfpMLT11g/pkM0BPTrAQhBAb+mHOg2ZAywFGQALA2AALAyAAbAwAAYgOfySbA3n/1OGf14V7wMsDEDfAHpLQ1Tpxznn/gJjy1MyopV0zwAAAABJRU5ErkJggg==" },
+        ella: { name: "Ella", gender: "f", parents: ["nora"], stepParents: ["alex"], spouse: null, photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEM0lEQVR42u2dvWpVQRDHJ4eEFDYXLGJhk2Ah2AiCVgFJYeUDmMaHyAuEvIAPcZv4ANYipIogpBEUJDYWsRDTWMQUsTpwsp7dO7s7szO7O9OkuNlzz/5/87V7TjZrfy9ubkC5fX99Ca3aAGYGYJVtLxcGwKxzAK1GgUWAsK3V0AW13D01DaAGKN0B0AajawAaQFQJ4NnDx97PTr+ceQVe1UlJgKgGQEh0DAxX3BCMkiDUA0gR3gfCJ6wPRgkQqgFQiI+F4APBDUEtAErxYyCUBjH0Iv70uinFmGsrxLYiAhBiCrcBiDSsmNwQ1AHgSj851+eEYCkoMSVRQTAAGdFAAcEACEMwAAULuloA08I4t5nGsRgDAHj18TlJFORAEF8Jc3c9GHv79AOJ96eslofexaeMhJQoGHoXnwJCTioaTPx8CDkbddYFCbemg3k/TypSCUC7+JSpCBsFloKEbTDvl40CiwBhK7ISDnn/+eY1AAD8fP+m+OS39g4AAGDnaoN0lex6fqhNFY0ASfGn3zveB0dLainIirBO7+eOAuz2BDuA2rqf0tsTloJ6TEFa0k/JNOSzdeyr2xI2tompsHLHF42AuTfBNIh/efH5PzFLjKduR30OPswNkgbhihcrYu54dTUgFsgIMRfk4t6jWz9Ljy9SAzhWd5SWK55m8dW2ob6CiS2kueObApD6yocrVqx4ueNz7588BWmKhFLjm01B4/avlq4Esy3dVQ2wrQgldUDaSty3WARoSUOS6acogFxvOt49guPdI/Tv1hK1ojUgJgr2Tw5XgoiBpMH7AQDWvr747X0on/vq9Zy5Dzhit6YxAo+wUgFQeT9Gv+IR4E4uthbsnxx6BQ59Vlr8qhZiO1cbcL55DVt7B+hIwAqtNfWI1oCQl3F3RaHrS7TLaADUT8x8qYgTwvS63KkHq1ewCHMV4lBRnhbmmOKcKjyX52N1E9+KmJu8Gw2pEeGOLSU+WRs6F0qcD2Z8LerUMBExB6xktxOj2UoAJdJQTEpKXeyV9PoYvVQ9D9heLuAUzgDg9ht1UxExMHztZegQP7UpiDsKfN3CgycvAQDg7p8f2d/x6859AAD49und7Odc88Fcd13S232iz4k3GgaIO2bu+lMY472InBuKjQCqKHCFnxO9tLmRQTE37DXWpbxeg/DuvYwgtpeLYtEQtQ7IORdBq/i+aMyZXwy8qBSUsi6oQfhVaSn2nFHWP1GKuXit4udEQ2zqStqKwKSimsWPgaDivCD35loQHwNB9NA+zJFdtYsfmgfVHllWBITOWG5FfBcC9cHe0V1QLYsr7Ys20hrQ8j/b5J73wBWqrRr1/OzlXGEjbUNb935MQbYI6DECzAQB9JZ+qNOQRYClIANgZgAMgJkBMABmBsAARNu4Jet77a9VG+er4nmAmQHoG0BvaYgq/QAA/AOaXl0FAUYucAAAAABJRU5ErkJggg==" },
+        zoe: { name: "Zoe", gender: "f", parents: ["emma", "omar"], stepParents: [], spouse: null, photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAENUlEQVR42u2dsW4UMRCG56xrTimClCIUFKQD8QyRUMQrXJHXSB0URVDzCGlT8AonhJSCJ0DQJUUKKJCI0IkmAgqyYtms92bsGXtszzSJlNu99f/5n7G93s3s148Pv0F5/Hz7AmoNBxYGYFMslisDYNE4gFpdYA7IHLMSRkE1j56qBlAClOYAaINRHACKaNjCnRNEkQ4IFWwTkBwgmgKAhZESRLMAMDBSgLB5wJ3QY2KnmPyZA5COkPpOcwASsJQbDAAhLUlAMABEN3BDKK4GPH7yeuNnPr16L14XuGqCegAYwVMC6YPggKAWAIfwUiA4IagDMCX8zvoafZ5vW49EQXBBUAVgKD5FcCqQWAhcNUEFAEnhJUFwQHCaxN9ZX4uKP/YdT18+zzojd5rETxkSEELmCK5F8bkhxEzUXKvic0KISUVOS+NLv47QVORy9X4t4g8hcKUilQAkZrcSwZGKsC5wpVq+luty1vvzusDuB2SOJEsRU73/5vYSAAC+vnuTvPG7B0cAALA93/N+JmSpgrJEkdUBOcXvf293HVxBmRdYCsocrtXeL+0C7PKEOIDSRj8SoyFLQZaCdKaflGnIF/POKhofguuGiaGwYo9P6gDfBtXc4n//8vGemCmO5x6O+jq4GzsoN4iheFQRY49XVwOoQDqIsSAfPHz238/UxyepARKzO86IFU+z+GqHob6CiS2kscdXBSB0381QLKp4scfHXj97CtLkhFTHV5uCuuVfLaMSzLJ0UzXAliKU1IHckeK6szlASxrKmX6SAojtTef7p3C+f4r+bCmuzVoDKC44vDjZCIICSUPvBwCYrc+2vDfluZ+HArh/g4O6NI0RuIMVCiDlo0zJHTBsHLUWHF6ceAWe+ltq8YuaiG3P9+Dm9hJ2D47QTsAKrTX1ZK0BU71MelQ0df4cw2U0AO47Zr5UJAmhf17p1IPVa7IISxXiqaLcL8yU4hwqvFTPx+qWfSlirPFDN4Q6YnhsKvHZhqFjVpK8MeMbovYD44gxYClHOxTNNgJIkYYoKSl0spey11P0UnU/YLFcwdXy7+/9HXV9ETEwfMPLq8/Hd78dq9kBgnKApAt8owWJLY3/AIBYWqXqNM/Z21OI7jt/H0Z3LVneG4p1AJcLhsJr2Lw7dAZH27DnmOfq9Zp2TXfX0oFYLFfJ3ECaB8S8F0Gr+D43xrSPAo+UgkLmBSUIvyktUdpIBUCeCYe+vby0BzVC3UBNXUFLEZhUVLL4FAixAxOWtaDhxdUgPgYCxwpxMADMC01LF3+qHVxrZFEOmHrHci3iDyFwv9ibPAoqZXKlfdLGWgNq/meb0u12UlatNbjbZ5tzMwfrMLT23o8pyOaAFh1gkRFAa+mHOw2ZAywFGQALA2AALAyAAbAwAAaAHN2SrG/bX63RtVfF/QALA9A2gNbSEFf6AQD4A2jNfsia5x1OAAAAAElFTkSuQmCC" }
+      };
+
+      const arLabels = {
+        self: "الشخص نفسه",
+        father: "أب",
+        mother: "أم",
+        son: "ابن",
+        daughter: "ابنة",
+        grandfather: "جد",
+        grandmother: "جدة",
+        grandson: "حفيد",
+        granddaughter: "حفيدة",
+        brother: "أخ شقيق",
+        sister: "أخت شقيقة",
+        "half-brother": "أخ غير شقيق (من طرف واحد)",
+        "half-sister": "أخت غير شقيقة (من طرف واحد)",
+        stepbrother: "أخ غير شقيق بالزواج (Stepbrother)",
+        stepsister: "أخت غير شقيقة بالزواج (Stepsister)",
+        stepfather: "زوج الأم (Stepfather)",
+        stepmother: "زوجة الأب (Stepmother)",
+        stepson: "ابن الزوج/الزوجة (Stepson)",
+        stepdaughter: "ابنة الزوج/الزوجة (Stepdaughter)",
+        uncle: "عم أو خال",
+        aunt: "عمة أو خالة",
+        cousin: "ابن/ابنة العم أو الخال",
+        nephew: "ابن الأخ أو الأخت",
+        niece: "ابنة الأخ أو الأخت",
+        husband: "زوج",
+        wife: "زوجة",
+        "father-in-law": "حمو (والد الزوج/الزوجة)",
+        "mother-in-law": "حماة (والدة الزوج/الزوجة)",
+        "brother-in-law": "صهر / أخو الزوج أو الزوجة",
+        "sister-in-law": "زوجة الأخ / أخت الزوج أو الزوجة",
+        relative: "قريب في العائلة (غير مرتبط مباشرة)"
+      };
+
+      function getRelationTerm(baseId, targetId) {
+        if (baseId === targetId) return "self";
+
+        const base = people[baseId];
+        const target = people[targetId];
+
+        if (base.spouse === targetId) {
+          return target.gender === "m" ? "husband" : "wife";
+        }
+        if (base.parents.includes(targetId)) {
+          return target.gender === "m" ? "father" : "mother";
+        }
+        if (base.stepParents.includes(targetId)) {
+          return target.gender === "m" ? "stepfather" : "stepmother";
+        }
+        if (target.parents.includes(baseId)) {
+          return target.gender === "m" ? "son" : "daughter";
+        }
+        if (target.stepParents.includes(baseId) || (base.spouse && target.parents.includes(base.spouse))) {
+          return target.gender === "m" ? "stepson" : "stepdaughter";
+        }
+
+        for (let i = 0; i < base.parents.length; i++) {
+          const pId = base.parents[i];
+          if (people[pId].parents.includes(targetId)) {
+            return target.gender === "m" ? "grandfather" : "grandmother";
+          }
+        }
+
+        const allKeys = Object.keys(people);
+        for (let i = 0; i < allKeys.length; i++) {
+          const cId = allKeys[i];
+          if (people[cId].parents.includes(baseId) && people[targetId].parents.includes(cId)) {
+            return target.gender === "m" ? "grandson" : "granddaughter";
+          }
+        }
+
+        const sharedParents = base.parents.filter(function (p) {
+          return target.parents.includes(p);
+        });
+        if (sharedParents.length >= 2) {
+          return target.gender === "m" ? "brother" : "sister";
+        }
+        if (sharedParents.length === 1) {
+          return target.gender === "m" ? "half-brother" : "half-sister";
+        }
+
+        const baseAllParents = base.parents.concat(base.stepParents);
+        const targetAllParents = target.parents.concat(target.stepParents);
+        const hasStepBridge = baseAllParents.some(function (bp) {
+          return targetAllParents.some(function (tp) {
+            return bp !== tp && people[bp] && people[bp].spouse === tp;
+          });
+        });
+        if (hasStepBridge) {
+          return target.gender === "m" ? "stepbrother" : "stepsister";
+        }
+
+        for (let i = 0; i < base.parents.length; i++) {
+          const p = people[base.parents[i]];
+          const pShared = p.parents.filter(function (gp) {
+            return target.parents.includes(gp);
+          });
+          if (pShared.length >= 1) {
+            return target.gender === "m" ? "uncle" : "aunt";
+          }
+        }
+
+        for (let i = 0; i < base.parents.length; i++) {
+          const bp = base.parents[i];
+          for (let j = 0; j < target.parents.length; j++) {
+            const tp = target.parents[j];
+            const grandShared = people[bp].parents.filter(function (gp) {
+              return people[tp].parents.includes(gp);
+            });
+            if (grandShared.length >= 1) {
+              return "cousin";
+            }
+          }
+        }
+
+        for (let i = 0; i < target.parents.length; i++) {
+          const tp = target.parents[i];
+          const sharedSibParent = base.parents.filter(function (p) {
+            return people[tp].parents.includes(p);
+          });
+          if (sharedSibParent.length >= 1) {
+            return target.gender === "m" ? "nephew" : "niece";
+          }
+        }
+
+        if (base.spouse) {
+          const sp = people[base.spouse];
+          if (sp.parents.includes(targetId)) {
+            return target.gender === "m" ? "father-in-law" : "mother-in-law";
+          }
+          const spShared = sp.parents.filter(function (p) {
+            return target.parents.includes(p);
+          });
+          if (spShared.length >= 1) {
+            return target.gender === "m" ? "brother-in-law" : "sister-in-law";
+          }
+        }
+
+        if (target.spouse) {
+          const tSp = people[target.spouse];
+          const sibShared = base.parents.filter(function (p) {
+            return tSp.parents.includes(p);
+          });
+          if (sibShared.length >= 1) {
+            return target.gender === "m" ? "brother-in-law" : "sister-in-law";
+          }
+        }
+
+        return "relative";
+      }
+
+      let firstPick = null;
+      let secondPick = null;
+
+      const nodes = document.querySelectorAll(".node");
+      const pillOne = document.getElementById("pillOne");
+      const pillTwo = document.getElementById("pillTwo");
+      const relEn = document.getElementById("relEn");
+      const relAr = document.getElementById("relAr");
+      const relBadge = document.getElementById("relBadge");
+      const toggleAvatarsBtn = document.getElementById("toggleAvatarsBtn");
+      const toggleRolesBtn = document.getElementById("toggleRolesBtn");
+      const fullScreenBtn = document.getElementById("fullScreenBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const viewport = document.getElementById("viewport");
+      const treeStage = document.getElementById("treeStage");
+      const appRoot = document.getElementById("appRoot");
+
+      function hydrateAvatars() {
+        nodes.forEach(function (el) {
+          const person = people[el.dataset.id];
+          const img = el.querySelector(".n-avatar");
+          if (person && person.photo && img) {
+            img.src = person.photo;
+          }
+        });
+      }
+
+      hydrateAvatars();
+
+      function renderSelection() {
+        nodes.forEach(function (el) {
+          el.classList.remove("pick-one", "pick-two");
+          if (el.dataset.id === firstPick) el.classList.add("pick-one");
+          if (el.dataset.id === secondPick) el.classList.add("pick-two");
+        });
+
+        pillOne.textContent = firstPick ? "1: " + people[firstPick].name : "1: اختر الأول";
+        pillTwo.textContent = secondPick ? "2: " + people[secondPick].name : "2: اختر الثاني";
+
+        if (!firstPick) {
+          relEn.textContent = "Select two people from the family tree";
+          relAr.textContent = "انقر على الشخص الأول ثم الشخص الثاني لتحديد صلة القرابة بينهما";
+          relBadge.textContent = "2-Person Mode";
+          return;
+        }
+
+        if (!secondPick) {
+          relEn.textContent = "First: " + people[firstPick].name + " — now click the second person";
+          relAr.textContent = "اخترت (" + people[firstPick].name + ") أولاً — اضغط الآن على الشخص الثاني";
+          relBadge.textContent = "Pick #2";
+          return;
+        }
+
+        const term = getRelationTerm(firstPick, secondPick);
+        const n1 = people[firstPick].name;
+        const n2 = people[secondPick].name;
+
+        if (term === "self") {
+          relEn.textContent = n2 + " is " + n1 + " (Same person).";
+          relAr.textContent = "اخترت الشخص نفسه (" + n1 + ").";
+          relBadge.textContent = "Self";
+          return;
+        }
+
+        const readableTerm = term.replace(/-/g, " ");
+        relEn.textContent = n2 + " is " + n1 + "'s " + readableTerm + ".";
+        relAr.textContent = n2 + " يُعدّ (" + (arLabels[term] || term) + ") بالنسبة إلى " + n1 + ".";
+        relBadge.textContent = readableTerm;
+      }
+
+      nodes.forEach(function (node) {
+        node.addEventListener("click", function () {
+          const id = this.dataset.id;
+          if (!firstPick || (firstPick && secondPick)) {
+            firstPick = id;
+            secondPick = null;
+          } else if (firstPick === id) {
+            firstPick = null;
+            secondPick = null;
+          } else {
+            secondPick = id;
+          }
+          renderSelection();
+        });
+      });
+
+      resetBtn.addEventListener("click", function () {
+        firstPick = null;
+        secondPick = null;
+        renderSelection();
+      });
+
+      toggleAvatarsBtn.addEventListener("click", function () {
+        treeStage.classList.toggle("hide-avatars");
+        const isHidden = treeStage.classList.contains("hide-avatars");
+        toggleAvatarsBtn.classList.toggle("active", isHidden);
+        toggleAvatarsBtn.textContent = isHidden ? "إظهار الصور" : "إخفاء الصور";
+      });
+
+      toggleRolesBtn.addEventListener("click", function () {
+        treeStage.classList.toggle("hide-roles");
+        const isHidden = treeStage.classList.contains("hide-roles");
+        toggleRolesBtn.classList.toggle("active", isHidden);
+        toggleRolesBtn.textContent = isHidden ? "إظهار المسميات" : "إخفاء المسميات (اختبار)";
+      });
+
+      const zoomOutBtn = document.getElementById("zoomOutBtn");
+      const zoomInBtn = document.getElementById("zoomInBtn");
+      const zoomResetBtn = document.getElementById("zoomResetBtn");
+
+      let currentScale = 1;
+      let panX = 0;
+      let panY = 0;
+      let isDragging = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let originPanX = 0;
+      let originPanY = 0;
+
+      function getFitScale() {
+        const vw = viewport.clientWidth - 24;
+        const vh = viewport.clientHeight - 24;
+        if (vw <= 0 || vh <= 0) return 1;
+        return Math.min(vw / 2820, vh / 1060);
+      }
+
+      function applyTransform() {
+        treeStage.style.transform = "translate(" + panX + "px, " + panY + "px) scale(" + currentScale + ")";
+        zoomResetBtn.textContent = Math.round(currentScale * 100) + "%";
+      }
+
+      function setZoom(nextScale, anchorClientX, anchorClientY) {
+        const clamped = Math.max(0.15, Math.min(3.0, nextScale));
+        if (typeof anchorClientX === "number" && typeof anchorClientY === "number") {
+          const rect = viewport.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const dx = anchorClientX - cx - panX;
+          const dy = anchorClientY - cy - panY;
+          const ratio = clamped / currentScale;
+          panX = anchorClientX - cx - dx * ratio;
+          panY = anchorClientY - cy - dy * ratio;
+        }
+        currentScale = clamped;
+        applyTransform();
+      }
+
+      function fitTreeToScreen() {
+        currentScale = getFitScale();
+        panX = 0;
+        panY = 0;
+        applyTransform();
+      }
+
+      zoomInBtn.addEventListener("click", function () {
+        setZoom(currentScale * 1.2);
+      });
+
+      zoomOutBtn.addEventListener("click", function () {
+        setZoom(currentScale / 1.2);
+      });
+
+      zoomResetBtn.addEventListener("click", function () {
+        fitTreeToScreen();
+      });
+
+      viewport.addEventListener("wheel", function (e) {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+        setZoom(currentScale * factor, e.clientX, e.clientY);
+      }, { passive: false });
+
+      viewport.addEventListener("mousedown", function (e) {
+        if (e.button !== 0 || e.target.closest(".node")) return;
+        isDragging = true;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        originPanX = panX;
+        originPanY = panY;
+        viewport.style.cursor = "grabbing";
+      });
+
+      window.addEventListener("mousemove", function (e) {
+        if (!isDragging) return;
+        panX = originPanX + (e.clientX - dragStartX);
+        panY = originPanY + (e.clientY - dragStartY);
+        applyTransform();
+      });
+
+      window.addEventListener("mouseup", function () {
+        if (!isDragging) return;
+        isDragging = false;
+        viewport.style.cursor = "grab";
+      });
+
+      viewport.style.cursor = "grab";
+
+      fullScreenBtn.addEventListener("click", function () {
+        if (!document.fullscreenElement) {
+          if (appRoot.requestFullscreen) {
+            appRoot.requestFullscreen().then(function () {
+              setTimeout(fitTreeToScreen, 100);
+            }).catch(function () {
+              fitTreeToScreen();
+            });
+          } else {
+            fitTreeToScreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            document.exitFullscreen().then(function () {
+              setTimeout(fitTreeToScreen, 100);
+            });
+          }
+        }
+      });
+
+      document.addEventListener("fullscreenchange", function () {
+        fullScreenBtn.textContent = document.fullscreenElement ? "Exit Full Screen" : "Full Screen";
+        fullScreenBtn.classList.toggle("active", Boolean(document.fullscreenElement));
+        setTimeout(fitTreeToScreen, 80);
+      });
+
+      window.addEventListener("resize", fitTreeToScreen);
+      fitTreeToScreen();
+    })();
+  </script>
+</body>
+</html>
